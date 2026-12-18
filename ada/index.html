@@ -22,7 +22,9 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:
 .bar span{display:block;height:100%;width:0;border-radius:9px}
 #hpb{background:linear-gradient(90deg,#ff5a7a,#ffb547)}#xpb{background:linear-gradient(90deg,var(--teal),var(--violet))}
 .lab{font-size:12px;color:rgba(238,246,255,.78)}
-#menu{pointer-events:auto;margin-left:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,8,34,.7);font-size:14px}
+#call{pointer-events:auto;margin-left:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--amber);background:rgba(60,40,10,.75);font-size:14px;box-shadow:0 0 14px rgba(255,181,71,.35)}
+#call.on{border-color:rgba(255,255,255,.3);background:rgba(10,8,34,.7);box-shadow:none}
+#menu{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,8,34,.7);font-size:14px}
 #btns{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 20px);display:grid;grid-template-columns:auto auto;gap:10px;align-items:end;justify-items:center}
 button{font:700 15px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -61,16 +63,32 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #go{min-height:56px;padding:0 36px;border-radius:999px;border:0;background:linear-gradient(90deg,var(--teal),var(--violet));color:#07061a;font-size:18px;font-weight:800}
 #load{color:var(--teal);font-size:14px}
 #err{display:none;color:#ffb0b0;font-size:14px}
+#rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;background:rgba(4,3,16,.96);padding:24px}
+#rot svg{width:90px;height:90px;stroke:var(--teal);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#rot p{font-size:18px;font-weight:800;margin:14px 0 6px}#rot small{color:rgba(238,246,255,.7)}
+#rot button{margin-top:20px;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent}
+@media (orientation:portrait) and (max-width:900px){body:not(.portrait-ok) #rot{display:grid}}
+@media (orientation:landscape) and (max-height:520px){
+ #hud{gap:4px}.chip{padding:3px 9px;font-size:12px}.bar{width:110px;height:6px}
+ #call,#menu{min-height:34px;font-size:13px}
+ #btns{bottom:calc(env(safe-area-inset-bottom) + 12px);gap:8px}.rb{width:56px;height:56px;font-size:12px}#atk{width:84px;height:84px}
+ #acts{bottom:calc(env(safe-area-inset-bottom) + 70px)}#toast{top:calc(env(safe-area-inset-top) + 70px)}
+ #cmb{bottom:calc(env(safe-area-inset-bottom) + 150px)}
+ #intro ul{font-size:14px;margin:8px 0 12px}#intro h1{font-size:30px}}
 </style>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
 </head>
 <body>
+<div id="rot"><div>
+<svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M28 46h8"/><path d="M50 30a18 18 0 0 1-6 14M44 44l1 6 5-3"/></svg>
+<p>Telefonu yan çevir</p><small>OTHERWISE yatay ekranda oynanır.</small><br>
+<button id="rotok">Dikey devam et</button></div></div>
 <div id="intro"><div>
 <h1>OTHERWISE</h1>
 <p>Yüzen adan · Elf şehri Sv 12</p>
 <ul>
 <li><b>Sol</b> yarıda sürükle (ya da <b>Eğim</b>'e basıp telefonu yatır): yürü. <b>Sağ</b> yarıda sürükle: kamerayı çevir.</li>
-<li><b style="color:var(--amber)">Yıldız Pars</b>'a <b>Bin</b>, <b style="color:var(--red)">Saldır</b> ile 3 vuruşluk kombo yap.</li>
+<li>Üstteki <b style="color:var(--amber)">Kankayı çağır</b> ile Yıldız Pars'ı çağır, <b>Bin</b> ve <b style="color:var(--red)">Saldır</b> ile 3 vuruşluk kombo yap. İşin bitince geri gönder.</li>
 <li>Surların dışında <b>Çürüme</b> dolaşıyor. Şehrin içi güvenli.</li>
 <li>Şehirde <b>Gen Laboratuvarı</b>'na gir, tür tasarla. <b>Savaş Kapısı</b>'ndan arenaya geç ya da istilayı başlat.</li>
 <li>Elf vatandaşlarına yaklaş, seninle konuşurlar.</li>
@@ -81,7 +99,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div></div>
 
 <div id="hud">
-  <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="menu">Menü</button></div>
+  <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="menu">Menü</button></div>
   <div class="row"><span class="chip"><span class="lab">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span></div>
 </div>
 <div id="wave"></div>
@@ -89,7 +107,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="joy"><div id="knob"></div></div>
 <div id="acts"><button id="act">…</button><button id="act2">…</button></div>
 <div id="btns">
-  <button class="rb" id="mnt">Bin</button>
+  <button class="rb" id="mnt" style="visibility:hidden">Bin</button>
   <button class="rb" id="atk">Saldır</button>
   <button class="rb" id="upg">Yükselt</button>
   <button class="rb" id="tilt" aria-pressed="false">Eğim</button>
@@ -158,8 +176,9 @@ const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),0.65,0.5,0.8);
 composer.addPass(bloom);composer.addPass(new OutputPass());
-function resize(){renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth/2,innerHeight/2);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
-addEventListener('resize',resize);
+function resize(){camera.fov=innerWidth>innerHeight?54:62;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth/2,innerHeight/2);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+document.getElementById('rotok').addEventListener('click',()=>document.body.classList.add('portrait-ok'));
 
 scene.add(new THREE.HemisphereLight('#8fbcff','#3a1660',1.2));
 const sun=new THREE.DirectionalLight('#ffd6a0',2.0);sun.position.set(60,70,30);scene.add(sun);
@@ -381,17 +400,17 @@ market(-1,10);
 mine(-11,6);
 [[-14,-1,8,leafM],[-5,-14,7,leafV],[4,-15,9,leafM],[14,-1,6,leafV],[-7,14,8,leafV],[6,14,7,leafM],[-15,9,6,leafM],[15,9,9,leafV]].forEach(([x,z,l,m])=>house(x,z,l,m));
 // battle gate (portal) just outside the south gate
-const PORTAL={x:0,z:WALL+9};
+const PORTAL={x:WALL+9,z:0};
 {const g=new THREE.Group();
   const ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,.3,10,40),goldM);ring.position.y=3;g.add(ring);
   const film=new THREE.Mesh(new THREE.CircleGeometry(2.4,40),new THREE.MeshBasicMaterial({color:'#ff5a7a',transparent:true,opacity:.18,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));film.position.y=3;g.add(film);
   for(const s of [-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.6,1,.6),stoneM);p.position.set(2.7*s,.5,0);g.add(p);}
   const gl=new THREE.Sprite(addGlow('#ff5a7a',.4));gl.scale.set(5,5,1);gl.position.y=3;g.add(gl);
   g.userData.film=film;g.userData.h=6;place(g,PORTAL.x,PORTAL.z,'Savaş Kapısı',7,'',0,'portal');PORTAL.g=g;}
-colliders.push({x:PORTAL.x-2.7,z:PORTAL.z,r:.6},{x:PORTAL.x+2.7,z:PORTAL.z,r:.6});
+PORTAL.g.rotation.y=Math.PI/2;colliders.push({x:PORTAL.x,z:PORTAL.z-2.7,r:.6},{x:PORTAL.x,z:PORTAL.z+2.7,r:.6});
 
 // ---------- elf citizens ----------
-const LINES=['Hoş geldin, Muhafız!','Surlar sağlam, Çürüme içeri giremez.','Kuluçkahane bugün iki yumurta verdi.','Gen Laboratuvarı\'nda yeni bir tür tasarla!','Savaş Kapısı güney kapının hemen dışında.','Işık Ağacı bu gece çok parlak.','Yıldız Pars ne kadar büyümüş!','Komşu adalar bu akşam yaklaşıyor.','Kristal Ocağı yeni bir damar buldu.','Pazar yarın yine kurulacak.','Çürüme istilasında yanında olacağız.','Elf Salonu seviye 12 oldu, kutlarız!'];
+const LINES=['Hoş geldin, Muhafız!','Surlar sağlam, Çürüme içeri giremez.','Kuluçkahane bugün iki yumurta verdi.','Gen Laboratuvarı\'nda yeni bir tür tasarla!','Savaş Kapısı doğu kapının hemen dışında.','Işık Ağacı bu gece çok parlak.','Yıldız Pars ne kadar büyümüş!','Komşu adalar bu akşam yaklaşıyor.','Kristal Ocağı yeni bir damar buldu.','Pazar yarın yine kurulacak.','Çürüme istilasında yanında olacağız.','Elf Salonu seviye 12 oldu, kutlarız!'];
 const elves=[];
 {
   const skins=['#f3dccb','#e8c9b4','#f5e6da','#dcbfae'],hairs=['#e8e8ff','#ffd98a','#7ff0e0','#c9a2ff','#f0f0f0','#ffb3d9'],robes=['#2fb79f','#7b52c8','#3fa0c8','#c08a3a','#d0507a','#3a8f5a'];
@@ -471,36 +490,78 @@ function mkBlight(boss){
   return {g,body,core,hpS:hp,p:randWild(),f:new V(0,0,1),hp:40,max:40,cool:0,flash:0,ph:Math.random()*6,dead:0,boss:!!boss,wave:false};
 }
 const blights=[];for(let i=0;i<8;i++)blights.push(mkBlight());
-function respawnBlight(b){b.p.copy(randWild());b.max=60+Math.round(st.slv*3);b.hp=b.max;b.dead=0;b.g.visible=true;}
+function respawnBlight(b){b.p.copy(randWild());for(let k=0;k<20&&b.p.distanceTo(pN)<16;k++)b.p.copy(randWild());b.max=60+Math.round(st.slv*3);b.hp=b.max;b.dead=0;b.g.visible=true;}
 
-// ---------- the Warden ----------
+// ---------- the Warden (armoured commander, jointed limbs) ----------
 const warden=new THREE.Group(),wBody=new THREE.Group();warden.add(wBody);
 const W={};
 {
-  const armor=M('#7480b4',{metalness:.35,roughness:.4,emissive:'#1c2448',emissiveIntensity:.7});
-  const dark=M('#262a44',{metalness:.5,roughness:.4});
-  const gT=B('#5ffff0'),gA=B('#ffc867');
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.7,4,12),armor);torso.position.y=1.35;wBody.add(torso);
-  const chest=new THREE.Mesh(new THREE.BoxGeometry(.7,.45,.3),dark);chest.position.set(0,1.55,.22);wBody.add(chest);
-  const core=new THREE.Mesh(new THREE.OctahedronGeometry(.15,0),gT);core.position.set(0,1.55,.4);wBody.add(core);
-  const belt=new THREE.Mesh(new THREE.TorusGeometry(.43,.05,6,20),gA);belt.rotation.x=Math.PI/2;belt.position.y=1.0;wBody.add(belt);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),armor);head.position.y=2.2;wBody.add(head);
-  const visor=new THREE.Mesh(new THREE.BoxGeometry(.48,.1,.14),gT);visor.position.set(0,2.23,.25);wBody.add(visor);
-  for(const s of [1,-1]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.06,.5,4),gA);fin.position.set(.24*s,2.45,-.05);fin.rotation.set(-.5,0,-.5*s);wBody.add(fin);}
-  for(const x of [.55,-.55]){const s=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8,0,Math.PI*2,0,Math.PI/2),dark);s.position.set(x,1.78,0);wBody.add(s);
-    const st=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.3),gT);st.position.set(x,1.9,.05);wBody.add(st);}
-  const cape=new THREE.Mesh(new THREE.PlaneGeometry(.85,1.4,1,4),M('#4b2a8a',{emissive:'#2a1060',side:THREE.DoubleSide}));
-  cape.geometry.translate(0,-.7,0);cape.position.set(0,1.95,-.4);wBody.add(cape);W.cape=cape;
-  W.legs=[.18,-.18].map(x=>{const l=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,3,6),armor);l.geometry.translate(0,-.4,0);l.position.set(x,.88,0);wBody.add(l);return l;});
-  W.arms=[.6,-.6].map(x=>{const a=new THREE.Group();a.position.set(x,1.75,0);const m=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.5,3,6),armor);m.position.y=-.35;a.add(m);wBody.add(a);return a;});
+  const armor=M('#8a96c8',{metalness:.55,roughness:.32,emissive:'#1c2448',emissiveIntensity:.55});
+  const plate=M('#c9d2f2',{metalness:.7,roughness:.25,emissive:'#2a3060',emissiveIntensity:.35});
+  const dark=M('#22263e',{metalness:.4,roughness:.5});
+  const gold=M('#ffcf7a',{metalness:.9,roughness:.22,emissive:'#7a4a00',emissiveIntensity:.5});
+  const gT=B('#5ffff0');
+  const add=(m,x,y,z,p=wBody)=>{m.position.set(x,y,z);p.add(m);return m;};
+  // pelvis + armoured skirt
+  add(new THREE.Mesh(new THREE.BoxGeometry(.46,.22,.3),dark),0,.98,0);
+  for(const [x,z,ry] of [[0,.16,0],[.2,.08,.6],[-.2,.08,-.6],[.2,-.1,2.4],[-.2,-.1,-2.4]]){const t=add(new THREE.Mesh(new THREE.BoxGeometry(.2,.32,.04),plate),x,.86,z);t.rotation.set(-.12,ry,0);}
+  // legs: hip -> knee joints
+  W.knees=[];
+  W.legs=[.14,-.14].map(x=>{const hip=new THREE.Group();hip.position.set(x,.95,0);wBody.add(hip);
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(.11,.3,3,8),dark),0,-.24,0,hip);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.2,.26,.06),plate),0,-.22,.09,hip);
+    const knee=new THREE.Group();knee.position.y=-.48;hip.add(knee);W.knees.push(knee);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),gold),0,0,.06,knee);
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(.09,.28,3,8),armor),0,-.22,0,knee);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.17,.3,.07),plate),0,-.2,.07,knee);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.19,.13,.34),armor),0,-.43,.06,knee);
+    return hip;});
+  // torso: waist, chest plate, abdomen bands
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.2,.23,.28,10),dark),0,1.18,0);
+  const chest=add(new THREE.Mesh(new THREE.CylinderGeometry(.36,.24,.56,10),armor),0,1.55,0);chest.scale.z=.72;
+  add(new THREE.Mesh(new THREE.BoxGeometry(.5,.38,.1),plate),0,1.6,.2).rotation.x=-.08;
+  for(let k=0;k<2;k++)add(new THREE.Mesh(new THREE.BoxGeometry(.38-k*.04,.06,.06),gold),0,1.36-k*.1,.17-k*.01);
+  add(new THREE.Mesh(new THREE.OctahedronGeometry(.1,0),gT),0,1.62,.27);
+  const cg=add(new THREE.Sprite(addGlow('#3ff0d0',.35)),0,1.62,.3);cg.scale.set(.4,.4,1);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.08),dark),0,1.55,-.2);
+  // pauldrons
+  for(const s of [1,-1]){
+    const p1=add(new THREE.Mesh(new THREE.SphereGeometry(.2,12,8,0,Math.PI*2,0,Math.PI/2),plate),.4*s,1.8,0);p1.scale.set(1.2,.85,1.05);p1.rotation.z=-.35*s;
+    const p2=add(new THREE.Mesh(new THREE.TorusGeometry(.19,.03,6,16,Math.PI),gold),.43*s,1.76,0);p2.rotation.set(0,Math.PI/2,-.35*s);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.04,.04,.24),gT),.46*s,1.87,0);
+  }
+  // arms: shoulder -> elbow
+  W.elbows=[];
+  W.arms=[.42,-.42].map(x=>{const a=new THREE.Group();a.position.set(x,1.72,0);wBody.add(a);
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(.08,.26,3,8),dark),0,-.2,0,a);
+    const el=new THREE.Group();el.position.y=-.4;a.add(el);W.elbows.push(el);
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(.075,.22,3,8),armor),0,-.16,0,el);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.085,.2,8),plate),0,-.2,0,el);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),dark),0,-.36,0,el);
+    return a;});
+  // head: neck, helmet, glowing visor, crest and swept horns
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.16,8),dark),0,1.9,0);
+  const helm=add(new THREE.Mesh(new THREE.SphereGeometry(.2,16,12),armor),0,2.08,0);helm.scale.set(.95,1.1,1.05);
+  add(new THREE.Mesh(new THREE.ConeGeometry(.15,.22,4),plate),0,1.97,.12).rotation.set(Math.PI/2+.3,Math.PI/4,0);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.3,.05,.06),gT),0,2.1,.18);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.04,.14,.06),gT),0,2.03,.19);
+  const crest=add(new THREE.Mesh(new THREE.BoxGeometry(.04,.12,.42),gold),0,2.3,-.02);crest.rotation.x=.15;
+  for(const s of [1,-1]){const h=add(new THREE.Mesh(new THREE.ConeGeometry(.04,.38,5),gold),.15*s,2.22,-.1);h.rotation.set(-1.1,0,-.35*s);}
+  // cape with gold clasps
+  for(const s of [1,-1])add(new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),gold),.24*s,1.82,-.2);
+  const cape=new THREE.Mesh(new THREE.PlaneGeometry(.5,1.05,1,6),M('#5b2fa0',{emissive:'#2a1060',side:THREE.DoubleSide,roughness:.7}));
+  cape.geometry.translate(0,-.52,0);const cp=cape.geometry.attributes.position;for(let i=0;i<cp.count;i++){const y=cp.getY(i);cp.setX(i,cp.getX(i)*(1+(-y)*.35));}
+  cape.position.set(0,1.84,-.24);wBody.add(cape);W.cape=cape;
+  // Bio-spear in the right arm
   const spear=new THREE.Group();
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.4,6),dark);spear.add(shaft);
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.11,.6,5),gT);tip.position.y=1.45;spear.add(tip);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,6,14),gA);ring.rotation.x=Math.PI/2;ring.position.y=1.05;spear.add(ring);
-  const tglow=new THREE.Sprite(addGlow('#3ff0d0',.7));tglow.scale.set(1.1,1.1,1);tglow.position.y=1.45;spear.add(tglow);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.4,6),dark),0,0,0,spear);
+  for(let k=0;k<3;k++)add(new THREE.Mesh(new THREE.TorusGeometry(.045,.015,5,10),gold),0,-.6+k*.5,0,spear).rotation.x=Math.PI/2;
+  const tip=add(new THREE.Mesh(new THREE.ConeGeometry(.1,.62,4),gT),0,1.45,0,spear);
+  for(const s of [1,-1])add(new THREE.Mesh(new THREE.ConeGeometry(.04,.3,4),gold),.1*s,1.12,0,spear).rotation.z=.7*s;
+  const tglow=add(new THREE.Sprite(addGlow('#3ff0d0',.7)),0,1.45,0,spear);tglow.scale.set(1.1,1.1,1);
   const sb=new THREE.Object3D();sb.position.y=.1;spear.add(sb);W.sbase=sb;
-  spear.rotation.x=Math.PI;spear.position.set(0,-.9,0);W.arms[0].add(spear);W.spear=spear;W.tip=tip;W.tglow=tglow;
-  const halo=new THREE.Sprite(addGlow('#3ff0d0',.3));halo.scale.set(3,3,1);halo.position.y=.2;warden.add(halo);
+  spear.rotation.x=Math.PI;spear.position.set(0,-.78,0);W.arms[0].add(spear);W.spear=spear;W.tip=tip;W.tglow=tglow;
+  const halo=new THREE.Sprite(addGlow('#3ff0d0',.14));halo.scale.set(3,3,1);halo.position.y=.2;warden.add(halo);
 }
 scene.add(warden);
 
@@ -570,8 +631,8 @@ const WKEY='otherwise-wallet',IKEY='otherwise-island';
 const wallet={oz:1850,samples:16};
 try{const w=JSON.parse(localStorage.getItem(WKEY)||'null');if(w&&typeof w.oz==='number')Object.assign(wallet,{oz:w.oz|0,samples:w.samples|0});}catch(e){}
 const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0};
-let hp=100,mounted=false,hurtCool=0;
-const pN=new V(0,0,WALL-3),camF=new V(0,0,-1),head=new V(0,0,-1);
+let hp=100,mounted=false,hurtCool=0,summoned=false;pars.visible=false;
+const pN=new V(0,0,WALL+6),camF=new V(0,0,-1),head=new V(0,0,-1);
 const parsN=new V(),parsF=new V(0,0,-1);
 const xpNeed=l=>Math.round(12*Math.pow(l,1.75));
 const parsCost=l=>({oz:20+l*8,samples:l%5===4?Math.min(6,1+Math.floor(l/10)):0});
@@ -580,10 +641,10 @@ const parsDmg=()=>12+st.plv*2.4;
 const parsSpeed=()=>12+Math.min(8,st.plv*.15);
 function boot(){
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null');if(s){Object.assign(st,{slv:s.slv||st.slv,sxp:s.sxp|0,plv:s.plv||st.plv,waves:s.waves|0});if(Array.isArray(s.pos))pN.fromArray(s.pos);}}catch(e){}
-  pN.y=0;if(!inIsland(pN.x,pN.z,4))pN.set(0,0,WALL-3);
+  pN.y=0;if(!inIsland(pN.x,pN.z,4))pN.set(0,0,WALL+6);
   parsN.copy(pN).add(new V(1.8,0,1.5));
   blights.forEach(respawnBlight);
-  pets.forEach(p=>p.p.copy(pN).add(new V(p.side*2,0,2.5)));
+  pets.forEach((p,i)=>p.p.set(10+(i-1)*2.5,0,12));
   updHud();
 }
 function save(){
@@ -646,12 +707,24 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 $('menu').addEventListener('click',()=>{save();location.href='../';});
 
 function toggleMount(){
+  if(!summoned){toast('Önce yukarıdan kankayı çağır');return;}
   const d=pars.position.distanceTo(warden.position);
   const rt=new V().crossVectors(head,UP).normalize();
   if(mounted){mounted=false;parsN.copy(pN);parsF.copy(head);moveActor(pN,rt,1.8,.6);$('mnt').textContent='Bin';toast('Pars\'tan indin');}
   else if(d<6){mounted=true;pN.copy(parsN);head.copy(parsF);$('mnt').textContent='İn';toast('Yıldız Pars\'a bindin!');burst(pars.position.clone().add(new V(0,1.5,0)),'#ffcf7a',30,5);}
   else toast('Pars\'a biraz yaklaş (geliyor…)');
 }
+function callPars(){
+  const b=$('call');
+  if(summoned){ // send it home
+    if(mounted){mounted=false;$('mnt').textContent='Bin';}
+    burst(pars.position.clone().add(new V(0,1.5,0)),'#c9a2ff',40,7);summoned=false;pars.visible=false;
+    b.textContent='Kankayı çağır';b.classList.remove('on');$('mnt').style.visibility='hidden';toast('Yıldız Pars yuvasına döndü');return;}
+  const back=new V().copy(head).negate();parsN.copy(pN).addScaledVector(back,16);collide(parsN,1);parsF.copy(head);
+  summoned=true;pars.visible=true;b.textContent='Kankayı gönder';b.classList.add('on');$('mnt').style.visibility='visible';
+  burst(pars.position.copy(new V(parsN.x,walkH(parsN.x,parsN.z)+1.5,parsN.z)),'#ffcf7a',50,8);toast('Yıldız Pars geliyor!');
+}
+$('call').addEventListener('click',callPars);
 // ---------- combat: 3-hit combo ----------
 const MOVES=[
   {name:'Dürtme',dur:.40,a:.30,b:.50,reach:[3.8,5.4],arc:.55,mul:1,  push:[1.2,2.2]},
@@ -731,7 +804,7 @@ function renderPanel(){
   $('pcost').textContent=st.plv>=MAXLV?'En üst seviye.':`Sonraki seviye: ${c.oz} Öz`+(c.samples?` + ${c.samples} gen örneği (araştırma seviyesi)`:'')+'. Her 5 seviyede başında yeni bir kristal belirir.';
   $('pup').disabled=!ok;
   $('sinfo').textContent=st.slv>=MAXLV?'Seviye 100: en üst seviye.':`Seviye ${st.slv}/${MAXLV} · Hasar ${Math.round(spearDmg())} · Deneyim ${st.sxp}/${xpNeed(st.slv)}`;
-  $('tinfo').textContent=`${pets.length} türün seninle dolaşıyor ve yakındaki Çürüme'ye saldırıyor. Gen Laboratuvarı'nda değiştirince adada da değişir.`;
+  $('tinfo').textContent=`${pets.length} türün Kuluçkahane'nin önünde yaşıyor. Gen Laboratuvarı'nda değiştirince adada da değişir. Arenada onlarla ordu savaşı yaparsın.`;
 }
 $('pup').addEventListener('click',()=>{
   const c=parsCost(st.plv);if(wallet.oz<c.oz||wallet.samples<c.samples||st.plv>=MAXLV)return;
@@ -746,7 +819,7 @@ function startWave(){
   const a0=Math.PI/2+(Math.random()-.5)*1.2;const list=[];
   for(let k=0;k<9;k++){const b=mkBlight(k===8);const a=a0+(Math.random()-.5)*.7,r=RI-6-Math.random()*4;
     b.p.set(Math.cos(a)*r,0,Math.sin(a)*r);b.max=k===8?900+st.slv*20:70+st.slv*3;b.hp=b.max;b.wave=true;b.boss=k===8;blights.push(b);list.push(b);}
-  wave={list,t:0};$('wave').style.display='block';toast('Çürüme istilası! Ordu adanın kenarından geliyor. Türlerin seninle.',3000);
+  wave={list,t:0};$('wave').style.display='block';toast('Çürüme istilası! Ordu adanın kenarından geliyor. Kankanı çağır!',3000);
 }
 function updWave(dt){
   if(!wave)return;wave.t+=dt;
@@ -802,14 +875,15 @@ function frame(){
   }else walkPh*=0.9;
   hp=Math.min(100,hp+dt*(Math.hypot(pN.x,pN.z)<WALL?14:4));
 
-  // Panther
+  // Panther (only when called)
   let parsMoving=0;
-  if(mounted){parsN.copy(pN);parsF.copy(head);parsMoving=mag;}
+  if(!summoned){}
+  else if(mounted){parsN.copy(pN);parsF.copy(head);parsMoving=mag;}
   else{
     const target=tmp.copy(pN).addScaledVector(head,-3).addScaledVector(right,1.6);
     const toT=target.clone().sub(parsN);toT.y=0;const dist=toT.length();
     if(dist>0.6){flat(toT);parsF.lerp(toT,1-Math.exp(-5*dt));flat(parsF);
-      const sp=Math.min(parsSpeed(),dist*2.5);if(dist>25){parsN.copy(target);}else moveActor(parsN,parsF,sp*dt,1);parsMoving=Math.min(1,sp/8);}
+      const sp=Math.min(parsSpeed()*1.4,dist*2.5);if(dist>25){parsN.copy(target);}else moveActor(parsN,parsF,sp*dt,1);parsMoving=Math.min(1,sp/8);}
     else{parsF.lerp(head,1-Math.exp(-2*dt));flat(parsF);}
   }
   gallop+=dt*(2+parsMoving*12);
@@ -831,11 +905,11 @@ function frame(){
   // Warden pose
   if(mounted){
     orient(warden,parsN,parsF,walkH(parsN.x,parsN.z)+pBody.position.y+1.15);
-    W.legs[0].rotation.set(-1.3,0,.35);W.legs[1].rotation.set(-1.3,0,-.35);wBody.position.y=0;
+    W.legs[0].rotation.set(-1.3,0,.35);W.legs[1].rotation.set(-1.3,0,-.35);W.knees.forEach(k=>k.rotation.x=1.25);wBody.position.y=0;
   }else{
     orient(warden,pN,head,walkH(pN.x,pN.z));
     const sw=Math.sin(walkPh)*0.7*Math.min(1,mag*1.5);
-    W.legs[0].rotation.set(sw,0,0);W.legs[1].rotation.set(-sw,0,0);
+    W.legs[0].rotation.set(sw,0,0);W.legs[1].rotation.set(-sw,0,0);const kb=Math.min(1,mag*1.5);W.knees[0].rotation.x=Math.max(0,-Math.sin(walkPh))*.9*kb+.05;W.knees[1].rotation.x=Math.max(0,Math.sin(walkPh))*.9*kb+.05;W.elbows[1].rotation.x=-.3-Math.abs(sw)*.3;
     W.arms[1].rotation.x=sw*.8;wBody.position.y=Math.abs(Math.sin(walkPh))*.08;
   }
   let ax=-1.0,ext=0,twist=0,lean=0,glow=0;
@@ -843,7 +917,7 @@ function frame(){
     if(cur===0){ax=-1.0+w*.45-k*1.05+r*.6;ext=-w*.25+k*.95-r*.7;twist=w*.35-k*.55+r*.2;}
     else if(cur===1){ax=-1.0-w*.5+r*.5;twist=w*1.15-k*2.3+r*1.15;ext=k*.3-r*.3;}
     else{ax=-1.0-w*2.0+k*2.25-r*.25;lean=k*.3-r*.3;ext=k*.4-r*.4;}}
-  W.arms[0].rotation.x=ax;W.spear.position.y=-.9-ext;
+  W.arms[0].rotation.x=ax;W.spear.position.y=-.78-ext;
   wBody.rotation.y=twist;wBody.rotation.x=lean;W.arms[1].rotation.z=cur===1?-twist*.3:0;
   warden.updateMatrixWorld(true);
   updTrail(cur>=0&&mp>MOVES[cur].a-.08&&mp<MOVES[cur].b+.12);
@@ -934,18 +1008,13 @@ function frame(){
   }
   $('hpb').style.width=hp+'%';
 
-  // species companions: follow, and attack Blight close by
+  // your species live at the Hatchery
   pets.forEach((pt,i)=>{
-    let tgtB=null,bd=7;for(const b of blights){if(b.dead)continue;const d=b.g.position.distanceTo(pt.g.position);if(d<bd){bd=d;tgtB=b;}}
-    const goal=tgtB?tmp.copy(tgtB.p):tmp.copy(pN).addScaledVector(head,-2.6-Math.abs(pt.side)*1.2).addScaledVector(right,pt.side*2.4);
-    const to=new V(goal.x-pt.p.x,0,goal.z-pt.p.z),dist=to.length();
-    if(dist>30)pt.p.copy(goal);
-    else if(dist>(tgtB?1.8:.8)){flat(to);moveActor(pt.p,to,Math.min(10,dist*2.2)*dt,.6,!tgtB);}
-    pt.cool-=dt;pt.hop=Math.max(0,pt.hop-dt*2.5);
-    if(tgtB&&bd<3.2&&pt.cool<=0){pt.cool=1.1;pt.hop=1;const dmg=Math.round(14+st.slv*.8+(pt.d.legend?10:0));hurtBlight(tgtB,dmg,false,pt.g.position,0);burst(tgtB.g.position.clone().add(new V(0,1,0)),pt.d.legend?'#ffcf7a':'#3ff0d0',10,4);}
-    pt.g.position.set(pt.p.x,walkH(pt.p.x,pt.p.z)+Math.sin(pt.hop*Math.PI)*.8+Math.abs(Math.sin(t*4+i))*.06,pt.p.z);
-    // face the way it moves on screen
-    const sx=to.dot(right);if(Math.abs(sx)>.1)pt.mat.rotation=0,pt.sp.scale.x=Math.abs(pt.sp.scale.x)*(sx<0?-1:1);
+    if(!pt.tgt||pt.p.distanceTo(pt.tgt)<.5){pt.wait=(pt.wait||0)-dt;if(pt.wait<=0||!pt.tgt){const a=Math.random()*6.283,r=4+Math.random()*2.5;pt.tgt=new V(10+Math.cos(a)*r,0,7+Math.sin(a)*r);pt.wait=2+Math.random()*3;}}
+    const to=new V(pt.tgt.x-pt.p.x,0,pt.tgt.z-pt.p.z);let moving=0;
+    if(to.length()>.5){flat(to);moveActor(pt.p,to,1.6*dt,.6);moving=1;}
+    pt.g.position.set(pt.p.x,walkH(pt.p.x,pt.p.z)+(moving?Math.abs(Math.sin(t*6+i))*.12:Math.sin(t*2+i)*.03),pt.p.z);
+    const sx=to.dot(right);if(moving&&Math.abs(sx)>.1)pt.sp.scale.x=Math.abs(pt.sp.scale.x)*(sx<0?-1:1);
   });
 
   // city life
@@ -954,7 +1023,7 @@ function frame(){
   PORTAL.g.userData.film.material.opacity=.16+Math.sin(t*2.4)*.06;
   // building labels when close
   buildings.forEach((b,i)=>{const d=Math.hypot(b.x-pN.x,b.z-pN.z),el=lbls[i];
-    if(d<16){lp.set(b.x,hgt(b.x,b.z)+b.h+.6,b.z);const s=scr(lp);if(s){el.style.display='block';el.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;el.style.opacity=Math.min(1,(16-d)/4);}else el.style.display='none';}
+    if(d<13){lp.set(b.x,hgt(b.x,b.z)+b.h+.6,b.z);const s=scr(lp);if(s&&s[1]>100){el.style.display='block';el.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;el.style.opacity=Math.min(1,(13-d)/4);}else el.style.display='none';}
     else el.style.display='none';});
 
   updWave(dt);
@@ -966,7 +1035,7 @@ function frame(){
 boot();
 
 $('load').style.display='none';$('go').style.display='inline-block';
-$('go').addEventListener('click',()=>{$('intro').style.display='none';clock.getDelta();toast('Elf şehrine hoş geldin. Işıldayan cam kubbe Gen Laboratuvarı, güney kapının dışında Savaş Kapısı var.',3200);});
+$('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();toast('Elf şehrine hoş geldin. Işıldayan cam kubbe Gen Laboratuvarı, doğu kapının dışında Savaş Kapısı var.',3200);});
 addEventListener('pagehide',save);
 requestAnimationFrame(frame);
 }
