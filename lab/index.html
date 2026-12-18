@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gen Laboratuvarı</title>
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="../icon.png">
+<style>
+:root{color-scheme:dark;--bg:#061519;--deep:#0a2329;--panel:#0f2f36;--line:#1f4b53;--ink:#e6f6f2;--mute:#9cc2bb;
+--me:#3ee8c4;--foe:#ff7a5c;--hot:#ffbf3c;--vio:#a98bff}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:780px;margin:0 auto;padding:10px 16px 48px}
+h1{font:700 32px/1.05 system-ui,sans-serif;margin:6px 0 0}
+h2{font:700 20px/1.2 system-ui,sans-serif;margin:0 0 8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:800 15px system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[aria-pressed=true],[aria-selected=true]{border:2px solid var(--me);background:#134049}
+.view{display:flex;gap:6px;background:var(--deep);border-radius:16px;padding:4px}
+.view button{border:0;background:none;min-width:44px}
+.view button[aria-selected=true]{background:var(--me);color:#03231c}
+/* stage */
+.stage{position:relative;margin-top:10px;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#18505a 0,#0b2a31 55%,#061519 100%);border:1px solid var(--line)}
+.stage .big{display:block;width:100%;height:min(46vh,380px);padding:34px 0 52px}
+.stage .floor{position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(#0000,#0008);pointer-events:none}
+.slots{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
+.slots button{width:56px;height:56px;padding:2px;border-radius:16px;background:#0a2329cc}
+.slots svg{width:100%;height:100%}
+.slots .empty{font-size:26px;color:var(--mute)}
+.gene{position:absolute;right:10px;top:10px;width:min(46%,210px);background:#061519cc;border-radius:16px;padding:8px 10px}
+.gene b{font:700 22px system-ui,sans-serif}.gene small{color:var(--mute);font-size:13px}
+.gbar{display:flex;gap:2px;margin-top:4px}.gbar i{flex:1;height:10px;border-radius:2px;background:#ffffff1f}
+.gbar i.on{background:var(--me)}.gbar.full i.on{background:var(--hot)}.gbar i.x{box-shadow:inset 0 0 0 1px #f6cf62}
+.warns{position:absolute;left:10px;top:10px;right:calc(min(46%,210px) + 20px);display:flex;gap:6px;flex-wrap:wrap}
+.warns span{display:inline-flex;gap:4px;align-items:center;background:#061519d9;border-radius:999px;padding:4px 10px 4px 6px;font-size:13px;font-weight:800}
+.warns .bad{color:#ff9d85}.warns .good{color:#8dffcf}
+@media (prefers-reduced-motion:no-preference){.stage .big>g{animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 85%}}
+@keyframes breathe{50%{transform:scale(1.025,0.985)}}
+.worlds{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scroll-snap-type:x mandatory}
+.worlds button{flex:none;scroll-snap-align:start;padding:0 12px 0 6px}
+.planet{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset -6px -5px 0 #0006}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;background:var(--deep);border-radius:18px;padding:12px 14px;margin-top:10px}
+.st{display:grid;grid-template-columns:24px minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:14px}
+.st .bar{height:10px;border-radius:5px;background:#ffffff14;overflow:hidden}
+.st .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--me),#9ff7e4);border-radius:5px;transition:width .25s}
+.st b{text-align:right}
+.st .sr{display:block;font-size:12px;color:var(--mute);line-height:1.1}
+.st.down .bar i{background:linear-gradient(90deg,#ff7a5c,#ffb199)}
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}
+.tabs button{flex-direction:column;gap:0;min-height:56px;font-size:13px;padding:4px}
+.tabs .gold{color:#f6cf62}
+.pane{background:var(--deep);border-radius:18px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.grid button{flex-direction:column;padding:4px 4px 8px;min-height:96px;font-size:13px;line-height:1.15}
+.grid button svg.mini{width:100%;height:64px}
+.tr{display:grid;grid-template-columns:24px minmax(0,1fr) auto 44px 44px;gap:8px;align-items:center;margin:6px 0}
+.tr .nm{font-weight:800}.tr .nm small{display:block;color:var(--mute);font-weight:600;font-size:13px;line-height:1.2}
+.pips{display:flex;gap:4px}.pips i{width:18px;height:18px;border-radius:5px;background:#ffffff1a}.pips i.on{background:var(--me)}
+.tr button{font-size:22px;padding:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:6px 0 14px}
+.opts button{flex-direction:column;min-height:72px;font-size:13px;padding:6px 4px;line-height:1.15}
+.cost{font-size:12px;color:var(--hot);font-weight:800}
+.lbl{display:flex;gap:8px;align-items:center;font-weight:800;color:var(--mute);margin:4px 0}
+.sw{width:30px;height:30px;border-radius:50%}
+.go{width:100%;margin-top:14px;min-height:58px;font:700 20px system-ui,sans-serif;background:linear-gradient(90deg,var(--me),#7ff5dc);color:#03231c;border:0;border-radius:18px}
+/* arena */
+.field{position:relative;border-radius:22px;overflow:hidden;background:#0b2a31;aspect-ratio:4/3;max-height:54vh;width:100%;margin-top:10px}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;inset:8px 10px auto;display:flex;justify-content:space-between;gap:10px;color:#fff;font-weight:800;font-size:14px;pointer-events:none;text-shadow:0 1px 3px #000a}
+.hud .r{text-align:right}
+.hbar{height:8px;width:min(34vw,220px);border-radius:4px;background:#ffffff33;overflow:hidden;margin-top:3px}.hud .r .hbar{margin-left:auto}
+.hbar i{display:block;height:100%;width:100%}
+.badge{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);background:#000a;border-radius:999px;padding:3px 12px;font-size:13px;color:#fff;white-space:nowrap}
+.foes{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scroll-snap-type:x mandatory}
+.foes button{flex:none;scroll-snap-align:start;flex-direction:column;width:112px;min-height:92px;font-size:13px;line-height:1.15;padding:4px}
+.foes .trio{display:flex;width:100%}.foes .trio svg{flex:1;height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row .grow{flex:1 1 200px;min-height:54px;font:700 18px system-ui,sans-serif;background:var(--foe);color:#2b0a02;border:0}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--deep);border-radius:18px;padding:14px;margin-top:10px}
+.result .ico{width:64px;height:64px;border-radius:20px;display:grid;place-items:center}
+.result .ico svg{width:40px;height:40px}
+.result h2{margin:0}
+.result ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.wr{background:var(--deep);border-radius:18px;padding:12px 14px;margin-top:10px}
+.wr .wrow{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3em;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.wr s{display:block;height:14px;border-radius:4px;text-decoration:none;background:linear-gradient(90deg,var(--me) var(--p),#ff7a5c55 var(--p))}
+.wr b{text-align:right}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.wallet{display:flex;gap:8px;font-weight:800}
+.wallet span{display:inline-flex;align-items:center;gap:4px;background:var(--deep);border-radius:999px;padding:6px 12px 6px 8px}
+.wallet .o{color:#7ff5dc}.wallet .s{color:#c9b3ff}
+.legends{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.lg{background:linear-gradient(160deg,#2a2410,#0f2f36 60%);border:1px solid #6b5a22;border-radius:18px;padding:8px 10px 10px;display:grid;gap:4px}
+.lgart svg{width:100%;height:110px;display:block}
+.lgtop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.lgtop b{font:700 18px system-ui,sans-serif;color:#f6cf62}
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:13px;font-weight:800;color:#ffe7a3}.tag svg.i{width:16px;height:16px}
+.lg small{color:var(--mute);font-size:13px}.lg small b{color:#f6cf62}
+.lgres{display:flex;gap:2px}.lgres i{flex:1;height:8px;border-radius:2px;background:#ffffff1f}.lgres i.on{background:#f6cf62}
+.lgbtn{display:grid;gap:6px;margin-top:4px}.lgbtn button{font-size:13px;padding:0 8px}.lgbtn svg.i{width:18px;height:18px}
+.result li.gain{list-style:none;margin:8px 0 0 -18px;display:flex;align-items:center;gap:4px;font-weight:800;color:#7ff5dc;flex-wrap:wrap}
+[hidden]{display:none!important}
+.nav{display:flex;gap:6px;width:100%}.nav a{color:var(--ink);text-decoration:none;font-weight:800;font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="nav"><a href="../ada/">← Ada</a><a href="../">Menü</a></div>
+    <h1>Gen Laboratuvarı</h1>
+    <div class="wallet"><span class="o" title="Öz"><svg class="i" viewBox="0 0 24 24"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><path d="M12 11c1.5 2 2.5 3 2.5 4.5"/></svg><b id="oz">0</b></span><span class="s" title="Gen örneği"><svg class="i" viewBox="0 0 24 24"><path d="M9 3v4a6 6 0 0 0 6 6v8M15 3v4a6 6 0 0 1-6 6v8M9 7h6M9 17h6"/></svg><b id="smp">0</b></span></div>
+    <div class="view" role="tablist">
+      <button id="v-lab" role="tab" aria-selected="true" aria-label="Laboratuvar"><svg class="i" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg></button>
+      <button id="v-arena" role="tab" aria-selected="false" aria-label="Arena"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg></button>
+    </div>
+  </header>
+
+  <section id="lab">
+    <div class="stage">
+      <div id="big"></div>
+      <div class="floor"></div>
+      <div class="slots" id="slots" aria-label="Takımın"></div>
+      <div class="gene" aria-live="polite"><small>Gen puanı</small><br><b id="gnum">0/20</b><div class="gbar" id="gbar"></div></div>
+      <div class="warns" id="warns"></div>
+    </div>
+    <div class="worlds" id="worlds" aria-label="Gezegen"></div>
+    <div class="stats" id="stats"></div>
+
+    <div class="tabs" role="tablist" id="tabs">
+      <button data-tab="body" role="tab"><svg class="i" viewBox="0 0 24 24"><ellipse cx="11" cy="13" rx="8" ry="5"/><circle cx="19" cy="10" r="2.5"/><path d="M6 17.5 5 21M10 18l-.5 3M14 18l.5 3"/></svg>Gövde</button>
+      <button data-tab="genes" role="tab"><svg class="i" viewBox="0 0 24 24"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12s10 6 10 6M8 7h8M8 17h8"/></svg>Genler</button>
+      <button data-tab="power" role="tab"><svg class="i" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Güç</button>
+      <button data-tab="legend" role="tab" class="gold"><svg class="i" viewBox="0 0 24 24"><path d="M3 18h18L19 7l-4 4-3-6-3 6-4-4z"/></svg>Efsane</button>
+      <button data-tab="look" role="tab"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="7.5" r="1.5"/><circle cx="16" cy="10" r="1.5"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg>Görünüm</button>
+    </div>
+    <div class="pane" id="pane"></div>
+    <button class="go" id="toArena">Savaşa gönder</button>
+  </section>
+
+  <section id="arena" hidden>
+    <div class="lbl">Rakip ordu</div>
+    <div class="foes" id="foes"></div>
+    <div class="field">
+      <canvas id="cv"></canvas>
+      <div class="hud">
+        <div><span id="hm"></span> Sen<div class="hbar"><i id="bm" style="background:var(--me)"></i></div></div>
+        <div class="r">Rakip <span id="hf"></span><div class="hbar"><i id="bf" style="background:var(--foe)"></i></div></div>
+      </div>
+      <div class="badge" id="badge"></div>
+    </div>
+    <div class="row">
+      <button class="grow" id="fight">Savaş!</button>
+      <button id="spd" aria-label="Hız">1×</button>
+      <button id="back" aria-label="Laboratuvara dön"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Laboratuvar</button>
+    </div>
+    <div class="result" id="result" hidden>
+      <div class="ico" id="rico"></div>
+      <div><h2 id="rt"></h2><ul id="why"></ul></div>
+    </div>
+    <div class="wr" id="wr" hidden>
+      <h2 id="wrt">Her rakibe karşı</h2>
+      <div id="wrows"></div>
+      <p class="note">Her satır o rakiple 30 savaşın sonucudur, bu gezegende.</p>
+    </div>
+  </section>
+</main>
+<script src="data.js"></script>
+<script src="sim.js"></script>
+<script src="creature.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

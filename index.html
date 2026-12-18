@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OTHERWISE · Tek kişilik demo</title>
+<meta name="theme-color" content="#07061a">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OTHERWISE">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--teal:#3ff0d0;--violet:#a77bff;--amber:#ffb547;--red:#ff5a7a;--ink:#eef6ff;--mute:#b9b3dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#07061a;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hero{position:relative;min-height:58vh;display:flex;align-items:flex-end;background:#07061a url(hero.jpg) center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,6,26,.1) 30%,rgba(7,6,26,.75) 75%,#07061a)}
+.hero div{position:relative;z-index:1;padding:24px 20px 10px;max-width:640px;margin:0 auto;width:100%}
+h1{margin:0;font:800 44px/1 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 0 28px rgba(63,240,208,.65)}
+.sub{margin:8px 0 0;color:var(--mute);font-size:16px}
+main{max-width:640px;margin:0 auto;padding:8px 20px 40px}
+.play{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--violet));color:#07061a;font-weight:900;font-size:20px;text-decoration:none;margin:14px 0 18px;box-shadow:0 0 32px rgba(63,240,208,.35)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+a.card{display:block;text-decoration:none;color:inherit;border-radius:18px;padding:14px;background:rgba(255,255,255,.05);border:1px solid rgba(167,123,255,.3)}
+a.card:focus-visible,.play:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.card b{display:block;font-size:17px}.card span{color:var(--mute);font-size:14px}
+.card i{font-style:normal;font-size:12px;font-weight:800;color:var(--amber)}
+.stats{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 6px}
+.stats span{font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;background:rgba(10,8,34,.8);border:1px solid rgba(167,123,255,.35)}
+.stats b{color:var(--amber)}
+h2{font-size:18px;margin:26px 0 6px}
+ol{padding-left:20px;margin:6px 0;color:#dcd8f5}ol li{margin:4px 0}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid rgba(255,255,255,.25);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;margin-top:8px}
+</style>
+</head>
+<body>
+<header class="hero"><div>
+  <h1>OTHERWISE</h1>
+  <p class="sub">Yüzen adanda elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme.</p>
+</div></header>
+<main>
+  <a class="play" href="ada/">Adaya in ▸</a>
+  <div class="grid">
+    <a class="card" href="ada/"><i>3D</i><b>Yüzen Ada</b><span>Elf şehri, Yıldız Pars'la binicilik, kombo savaş, Çürüme istilası.</span></a>
+    <a class="card" href="lab/?v=lab"><i>Tasarım</i><b>Gen Laboratuvarı</b><span>Türünü gen bütçesiyle tasarla, efsane savaşçıları araştır.</span></a>
+    <a class="card" href="lab/?v=arena"><i>Savaş</i><b>Ordu Arenası</b><span>Takımını hazır yapay zekâ ordularına karşı gönder.</span></a>
+  </div>
+  <div class="stats" id="stats"></div>
+  <h2>Nasıl oynanır</h2>
+  <ol>
+    <li>Adaya in. Şehrin içi güvenli, surların dışında Çürüme dolaşıyor.</li>
+    <li>Tohum topla (Öz), yabani yaratıklardan gen örneği al, Çürüme'yi arındır.</li>
+    <li>Cam kubbeli <b>Gen Laboratuvarı</b>'na gir. Tasarladığın türler adada seninle yürür ve savaşır.</li>
+    <li>Güney kapının dışındaki <b>Savaş Kapısı</b>: arenada ordu savaşı ya da adaya Çürüme istilası.</li>
+    <li>Öz ve gen örnekleriyle Yıldız Pars'ı ve efsane savaşçıları yükselt.</li>
+  </ol>
+  <p class="note">Bu bir deneme sürümüdür. Hesap yok, reklam yok, satın alma yok, hiçbir veri toplanmaz ya da gönderilmez. İlerleme yalnızca bu cihazın tarayıcısında saklanır. Eğim ile yönlendirme için adada <b>Eğim</b> düğmesine bas. Tam ekran için Safari'de Paylaş ▸ Ana Ekrana Ekle.</p>
+  <button id="reset">İlerlemeyi sıfırla</button>
+</main>
+<script>
+(function(){
+  var g=function(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
+  var w=g('otherwise-wallet')||{oz:1850,samples:16},i=g('otherwise-island')||{slv:32,plv:35,waves:0};
+  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Elf Salonu <b>Sv 12</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
+  var b=document.getElementById('reset'),armed=false;
+  b.addEventListener('click',function(){
+    if(!armed){armed=true;b.textContent='Emin misin? Tekrar bas';setTimeout(function(){armed=false;b.textContent='İlerlemeyi sıfırla';},3000);return;}
+    ['otherwise-wallet','otherwise-island','otherwise-genelab'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
