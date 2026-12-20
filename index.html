@@ -47,14 +47,17 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
 <main>
   <a class="play" href="ada/">Adaya in ▸</a>
   <div class="grid">
-    <a class="card" href="ada/"><i>3D</i><b>Yüzen Ada</b><span>Elf şehri, Yıldız Pars'la binicilik, kombo savaş, Çürüme istilası.</span></a>
+    <a class="card" href="ada/"><i>3D</i><b>Yüzen Ada</b><span>Elf şehri, 13 görev, isimli elfler, gece-gündüz, Yıldız Pars'la binicilik, Çürüme istilası.</span></a>
     <a class="card" href="lab/?v=lab"><i>Tasarım</i><b>Gen Laboratuvarı</b><span>Türünü gen bütçesiyle tasarla, efsane savaşçıları araştır.</span></a>
     <a class="card" href="lab/?v=arena"><i>Savaş</i><b>Ordu Arenası</b><span>Takımını hazır yapay zekâ ordularına karşı gönder.</span></a>
   </div>
   <div class="stats" id="stats"></div>
   <h2>Nasıl oynanır</h2>
   <ol>
-    <li>Adaya in. Şehrin içi güvenli, surların dışında Çürüme dolaşıyor.</li>
+    <li>Adaya in. Şehrin içi güvenli, surların dışında Çürüme dolaşıyor. Gece daha tehlikeli ama daha kazançlı.</li>
+    <li>Muhtar Aelira'yla konuş, görev zincirini başlat. Mini haritadaki ★ seni hedefe götürür.</li>
+    <li>Başında <b>!</b> olan elflere yardım et, kayıp elfleri kurtar: şehrin mutluluğu artar.</li>
+    <li>Kristal çıkar, Pazar'da takas yap, binaları yükselt. Meteor yağmurunu ve Çürüme Yuvası'nı kaçırma.</li>
     <li>Tohum topla (Öz), yabani yaratıklardan gen örneği al, Çürüme'yi arındır.</li>
     <li>Cam kubbeli <b>Gen Laboratuvarı</b>'na gir. Tasarladığın türler Kuluçkahane'nin önünde yaşar, arenada onlarla savaşırsın.</li>
     <li>Doğu kapının dışındaki <b>Savaş Kapısı</b>: arenada ordu savaşı ya da adaya Çürüme istilası.</li>
@@ -67,8 +70,8 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
 <script>
 (function(){
   var g=function(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
-  var w=g('otherwise-wallet')||{oz:1850,samples:16},i=g('otherwise-island')||{slv:32,plv:35,waves:0};
-  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Elf Salonu <b>Sv 12</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
+  var w=g('otherwise-wallet')||{oz:1850,samples:16},i=g('otherwise-island')||{slv:32,plv:35,waves:0},bl=i.blv||{hall:12};
+  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Kristal <b>'+(i.cry==null?6:i.cry)+'</b></span><span>Elf Salonu <b>Sv '+(bl.hall||12)+'</b></span><span>Görev <b>'+Math.min(13,(i.qi||0))+'/13</b></span><span>Mutluluk <b>'+Math.round(i.happy==null?72:i.happy)+'</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
   var b=document.getElementById('reset'),armed=false;
   b.addEventListener('click',function(){
     if(!armed){armed=true;b.textContent='Emin misin? Tekrar bas';setTimeout(function(){armed=false;b.textContent='İlerlemeyi sıfırla';},3000);return;}

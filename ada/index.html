@@ -67,6 +67,23 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #rot svg{width:90px;height:90px;stroke:var(--teal);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #rot p{font-size:18px;font-weight:800;margin:14px 0 6px}#rot small{color:rgba(238,246,255,.7)}
 #rot button{margin-top:20px;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent}
+#quest{pointer-events:auto;max-width:min(330px,48vw);white-space:normal;text-align:left;border-color:rgba(255,181,71,.55);cursor:pointer;color:var(--ink);font:700 12px system-ui,sans-serif;line-height:1.25}
+#quest em{font-style:normal;color:var(--amber);display:block;font-size:11px;letter-spacing:.04em}
+#qbtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--amber);background:rgba(10,8,34,.7);font-size:14px}
+#mm{position:fixed;left:auto;bottom:auto;inset:auto;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 56px);width:112px;height:112px;border-radius:50%;border:1px solid rgba(167,123,255,.5);background:rgba(10,8,34,.55);pointer-events:none}
+#pulse{border-color:var(--amber);background:rgba(90,60,10,.78)}
+#pulse:disabled{opacity:.5}
+#dlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,3,16,.72);z-index:4;padding:16px;overflow:auto}
+#dlg>div{width:min(460px,100%);background:#120d33;border:1px solid rgba(255,181,71,.5);border-radius:18px;padding:18px;max-height:92vh;overflow:auto}
+#dlg h2{margin:0 0 4px;font-size:21px}#dlg .who{color:var(--amber);font-size:13px;font-weight:800}
+#dlg .say{font-size:15px;margin:10px 0;color:#f2efff}
+#dlg .q{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:3px 0}#dlg .q b{color:var(--teal)}#dlg .q.done{opacity:.55}
+.sb{min-height:42px;width:100%;border-radius:12px;border:1px solid rgba(63,240,208,.6);background:rgba(20,70,80,.6);margin-top:6px;font-size:15px}
+.sb:disabled{opacity:.4}
+#dclose{background:transparent;border:1px solid rgba(255,255,255,.3);min-height:44px;width:100%;border-radius:12px;margin-top:10px}
+.nm{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:11px;font-weight:800;color:var(--amber);text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);display:none;will-change:transform}
+.nm.ask{color:#fff}.nm.ask::before{content:"! ";color:var(--amber)}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(10,0,40,.55));opacity:0;transition:opacity 2s}
 @media (orientation:portrait) and (max-width:900px){body:not(.portrait-ok) #rot{display:grid}}
 @media (orientation:landscape) and (max-height:520px){
  #hud{gap:4px}.chip{padding:3px 9px;font-size:12px}.bar{width:110px;height:6px}
@@ -74,6 +91,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
  #btns{bottom:calc(env(safe-area-inset-bottom) + 12px);gap:8px}.rb{width:56px;height:56px;font-size:12px}#atk{width:84px;height:84px}
  #acts{bottom:calc(env(safe-area-inset-bottom) + 70px)}#toast{top:calc(env(safe-area-inset-top) + 70px)}
  #cmb{bottom:calc(env(safe-area-inset-bottom) + 150px)}
+ #mm{width:86px;height:86px;top:calc(env(safe-area-inset-top) + 46px)}#qbtn{min-height:34px;font-size:13px}
  #intro ul{font-size:14px;margin:8px 0 12px}#intro h1{font-size:30px}}
 </style>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
@@ -91,7 +109,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <li>Üstteki <b style="color:var(--amber)">Kankayı çağır</b> ile Yıldız Pars'ı çağır, <b>Bin</b> ve <b style="color:var(--red)">Saldır</b> ile 3 vuruşluk kombo yap. İşin bitince geri gönder.</li>
 <li>Surların dışında <b>Çürüme</b> dolaşıyor. Şehrin içi güvenli.</li>
 <li>Şehirde <b>Gen Laboratuvarı</b>'na gir, tür tasarla. <b>Savaş Kapısı</b>'ndan arenaya geç ya da istilayı başlat.</li>
-<li>Elf vatandaşlarına yaklaş, seninle konuşurlar.</li>
+<li>Başında <b style="color:var(--amber)">!</b> olan elfler görev ya da istek verir. Muhtar Aelira görev zincirini başlatır, üstteki <b>Görevler</b> tuşu listeyi açar.</li>
+<li>Binalara yaklaş: kristal topla, takas yap, türlerini besle, binaları yükselt. Gece Çürüme daha güçlü ama daha çok Öz bırakır.</li>
 </ul>
 <p id="load">Yükleniyor…</p>
 <p id="err">Bu tarayıcıda 3D açılamadı. Safari ya da Chrome'un güncel sürümünü dene.</p>
@@ -99,10 +118,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </div></div>
 
 <div id="hud">
-  <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="menu">Menü</button></div>
-  <div class="row"><span class="chip"><span class="lab">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span></div>
+  <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="qbtn">Görevler</button><button id="menu">Menü</button></div>
+  <div class="row"><span class="chip"><span class="lab">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip">Kristal <i id="cr">0</i></span><span class="chip">Biyo-alaşım <u id="al">0</u></span><span class="chip" id="clk">Gündüz</span></div>
+  <div class="row"><button class="chip" id="quest"></button></div>
 </div>
-<div id="wave"></div>
+<div id="vig"></div><canvas id="mm" width="224" height="224"></canvas><div id="wave"></div>
 <div id="toast"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="acts"><button id="act">…</button><button id="act2">…</button></div>
@@ -110,10 +130,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <button class="rb" id="mnt" style="visibility:hidden">Bin</button>
   <button class="rb" id="atk">Saldır</button>
   <button class="rb" id="upg">Yükselt</button>
+  <button class="rb" id="pulse">Darbe</button>
   <button class="rb" id="tilt" aria-pressed="false">Eğim</button>
 </div>
 <div id="cmb"></div>
 
+<div id="dlg"><div><h2 id="dh"></h2><div class="who" id="dw"></div><div id="db"></div><button id="dclose">Kapat</button></div></div>
 <div id="panel"><div>
   <h2>Yükseltme</h2>
   <div class="card">
@@ -180,7 +202,7 @@ function resize(){camera.fov=innerWidth>innerHeight?54:62;renderer.setSize(inner
 addEventListener('resize',resize);resize();
 document.getElementById('rotok').addEventListener('click',()=>document.body.classList.add('portrait-ok'));
 
-scene.add(new THREE.HemisphereLight('#8fbcff','#3a1660',1.2));
+const hemi=new THREE.HemisphereLight('#8fbcff','#3a1660',1.2);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffd6a0',2.0);sun.position.set(60,70,30);scene.add(sun);
 const rim=new THREE.DirectionalLight('#9a6bff',1.0);rim.position.set(-50,-30,-40);scene.add(rim);
 const pLight=new THREE.PointLight('#3ff0d0',5,10,1.8);scene.add(pLight);
@@ -412,12 +434,19 @@ PORTAL.g.rotation.y=Math.PI/2;colliders.push({x:PORTAL.x,z:PORTAL.z-2.7,r:.6},{x
 // ---------- elf citizens ----------
 const LINES=['Hoş geldin, Muhafız!','Surlar sağlam, Çürüme içeri giremez.','Kuluçkahane bugün iki yumurta verdi.','Gen Laboratuvarı\'nda yeni bir tür tasarla!','Savaş Kapısı doğu kapının hemen dışında.','Işık Ağacı bu gece çok parlak.','Yıldız Pars ne kadar büyümüş!','Komşu adalar bu akşam yaklaşıyor.','Kristal Ocağı yeni bir damar buldu.','Pazar yarın yine kurulacak.','Çürüme istilasında yanında olacağız.','Elf Salonu seviye 12 oldu, kutlarız!'];
 const elves=[];
+const ROLES=[
+ {id:'muhtar',name:'Muhtar Aelira',x:-4.6,z:-4.4,robe:'#c08a3a',hair:'#f0f0f0'},
+ {id:'tuccar',name:'Tüccar Fenno',x:-1,z:6.4,robe:'#d0507a',hair:'#ffd98a'},
+ {id:'ocakci',name:'Ocakçı Thalor',x:-7.6,z:3.6,robe:'#3fa0c8',hair:'#7ff0e0'},
+ {id:'bakici',name:'Bakıcı Lysa',x:6.4,z:4.6,robe:'#3a8f5a',hair:'#ffb3d9'},
+ {id:'yuzbasi',name:'Yüzbaşı Kaelen',x:16,z:3,robe:'#7b52c8',hair:'#c9a2ff'}];
 {
   const skins=['#f3dccb','#e8c9b4','#f5e6da','#dcbfae'],hairs=['#e8e8ff','#ffd98a','#7ff0e0','#c9a2ff','#f0f0f0','#ffb3d9'],robes=['#2fb79f','#7b52c8','#3fa0c8','#c08a3a','#d0507a','#3a8f5a'];
   const spots=[[0,-4],[-6,-3],[6,-3],[-3,6],[4,5],[-12,2],[12,2],[0,15],[-9,-13],[9,-13],[0,-17],[-15,-8],[15,-8]];
   for(let i=0;i<14;i++){
     const g=new THREE.Group(),b=new THREE.Group();g.add(b);
-    const robe=M(robes[i%6],{emissive:robes[i%6],emissiveIntensity:.25,roughness:.6});const skin=M(skins[i%4],{roughness:.7});
+    const R=ROLES[i]||null,rc=R?R.robe:robes[i%6];
+    const robe=M(rc,{emissive:rc,emissiveIntensity:.25,roughness:.6});const skin=M(skins[i%4],{roughness:.7});
     const dress=new THREE.Mesh(new THREE.ConeGeometry(.46,1.35,10,1,true),robe);dress.position.y=.68;b.add(dress);
     const torso=new THREE.Mesh(new THREE.CylinderGeometry(.17,.25,.62,10),robe);torso.position.y=1.62;b.add(torso);
     const belt=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,6,16),goldM);belt.rotation.x=Math.PI/2;belt.position.y=1.36;b.add(belt);
@@ -425,17 +454,19 @@ const elves=[];
     const head=new THREE.Mesh(new THREE.SphereGeometry(.19,14,10),skin);head.scale.set(.92,1.12,.95);head.position.y=2.22;b.add(head);
     for(const s of [1,-1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.045,.36,4),skin);ear.position.set(.19*s,2.28,-.02);ear.rotation.set(-.25,0,-1.05*s);b.add(ear);
       const eye=new THREE.Mesh(new THREE.SphereGeometry(.028,6,4),B('#2a4a8a'));eye.position.set(.07*s,2.24,.17);b.add(eye);}
-    const hm=M(hairs[i%6],{roughness:.4,emissive:hairs[i%6],emissiveIntensity:.15});
+    const hc=R?R.hair:hairs[i%6],hm=M(hc,{roughness:.4,emissive:hc,emissiveIntensity:.15});
     const hair=new THREE.Mesh(new THREE.SphereGeometry(.21,12,8,0,6.283,0,Math.PI*.55),hm);hair.position.set(0,2.27,-.02);b.add(hair);
     const long=new THREE.Mesh(new THREE.CylinderGeometry(.16,.08,.75,8),hm);long.position.set(0,1.92,-.14);long.rotation.x=.12;b.add(long);
     const circ=new THREE.Mesh(new THREE.TorusGeometry(.2,.018,6,18),glowT);circ.rotation.x=Math.PI/2-.15;circ.position.y=2.34;b.add(circ);
     const arms=[1,-1].map(s=>{const a=new THREE.Group();a.position.set(.25*s,1.86,0);const m=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.5,3,6),robe);m.position.y=-.3;a.add(m);a.rotation.z=.12*s;b.add(a);return a;});
-    if(i%4===1){const staff=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.3,5),woodM);staff.position.set(0,-.4,.08);arms[0].add(staff);const o=new THREE.Sprite(addGlow('#5ffff0',.9));o.scale.set(.6,.6,1);o.position.set(0,.75,.08);arms[0].add(o);}
+    if(R&&R.id==='yuzbasi'){const sp=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.6,5),goldM);sp.position.set(0,-.3,.08);arms[0].add(sp);const tp=new THREE.Mesh(new THREE.ConeGeometry(.06,.3,4),glowT);tp.position.set(0,1.1,.08);arms[0].add(tp);}
+    else if(R&&R.id==='muhtar'){const cr=new THREE.Mesh(new THREE.TorusGeometry(.22,.03,6,18),goldM);cr.rotation.x=Math.PI/2-.15;cr.position.y=2.4;b.add(cr);}
+    if(i%4===1&&!R){const staff=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.3,5),woodM);staff.position.set(0,-.4,.08);arms[0].add(staff);const o=new THREE.Sprite(addGlow('#5ffff0',.9));o.scale.set(.6,.6,1);o.position.set(0,.75,.08);arms[0].add(o);}
     const sc=.92+Math.random()*.16;g.scale.setScalar(sc);scene.add(g);
-    const s0=spots[i%spots.length];
-    elves.push({g,b,arms,p:new V(s0[0],0,s0[1]),f:new V(Math.random()-.5,0,Math.random()-.5).normalize(),tgt:null,wait:Math.random()*3,ph:Math.random()*6,line:LINES[i%LINES.length],talk:0,
-      bub:Object.assign(document.createElement('div'),{className:'bub'})});
-    document.body.appendChild(elves[i].bub);
+    const s0=R?[R.x,R.z]:spots[i%spots.length];
+    elves.push({g,b,arms,role:R,home:new V(s0[0],0,s0[1]),req:null,lost:false,p:new V(s0[0],0,s0[1]),f:new V(Math.random()-.5,0,Math.random()-.5).normalize(),tgt:null,wait:Math.random()*3,ph:Math.random()*6,line:LINES[i%LINES.length],talk:0,
+      bub:Object.assign(document.createElement('div'),{className:'bub'}),nm:Object.assign(document.createElement('div'),{className:'nm'})});
+    document.body.appendChild(elves[i].bub);document.body.appendChild(elves[i].nm);
   }
 }
 function elfTarget(){const a=Math.random()*6.283,r=3+Math.random()*(WALL-5);return new V(Math.cos(a)*r,0,Math.sin(a)*r);}
@@ -630,36 +661,47 @@ myDesigns.forEach((d,i)=>{
 const WKEY='otherwise-wallet',IKEY='otherwise-island';
 const wallet={oz:1850,samples:16};
 try{const w=JSON.parse(localStorage.getItem(WKEY)||'null');if(w&&typeof w.oz==='number')Object.assign(wallet,{oz:w.oz|0,samples:w.samples|0});}catch(e){}
-const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0};
+const BLV0={hall:12,lab:10,hatch:11,market:9,mine:8,tree:12,wall:9,portal:7};
+const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0};
 let hp=100,mounted=false,hurtCool=0,summoned=false;pars.visible=false;
 const pN=new V(0,0,WALL+6),camF=new V(0,0,-1),head=new V(0,0,-1);
 const parsN=new V(),parsF=new V(0,0,-1);
 const xpNeed=l=>Math.round(12*Math.pow(l,1.75));
 const parsCost=l=>({oz:20+l*8,samples:l%5===4?Math.min(6,1+Math.floor(l/10)):0});
-const spearDmg=()=>10+st.slv*1.8;
+let buffT=0;
+const spearDmg=()=>(10+st.slv*1.8)*(buffT>0?1.2:1);
 const parsDmg=()=>12+st.plv*2.4;
 const parsSpeed=()=>12+Math.min(8,st.plv*.15);
 function boot(){
-  try{const s=JSON.parse(localStorage.getItem(IKEY)||'null');if(s){Object.assign(st,{slv:s.slv||st.slv,sxp:s.sxp|0,plv:s.plv||st.plv,waves:s.waves|0});if(Array.isArray(s.pos))pN.fromArray(s.pos);}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem(IKEY)||'null');if(s){Object.assign(st,{slv:s.slv||st.slv,sxp:s.sxp|0,plv:s.plv||st.plv,waves:s.waves|0});
+    for(const k of ['cry','alloy','qi','qp','rep','happy','days','mineAt','feedAt','treeAt','fishAt','clock'])if(typeof s[k]==='number')st[k]=s[k];
+    if(typeof s.day==='string')st.day=s.day;if(s.blv&&typeof s.blv==='object')for(const k in BLV0)if(typeof s.blv[k]==='number')st.blv[k]=s.blv[k];
+    if(Array.isArray(s.pos))pN.fromArray(s.pos);}}catch(e){}
+  buildings.forEach(b=>{if(st.blv[b.kind])b.lv=st.blv[b.kind];});
   pN.y=0;if(!inIsland(pN.x,pN.z,4))pN.set(0,0,WALL+6);
   parsN.copy(pN).add(new V(1.8,0,1.5));
   blights.forEach(respawnBlight);
   pets.forEach((p,i)=>p.p.set(10+(i-1)*2.5,0,12));
-  updHud();
+  buildings.forEach((b,i)=>{lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;});
+  updHud();updQuest();
 }
 function save(){
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));localStorage.setItem(IKEY,JSON.stringify({slv:st.slv,sxp:st.sxp,plv:st.plv,waves:st.waves,pos:pN.toArray()}));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
   $('slv').textContent='Biyo-mızrak Sv '+st.slv;
   $('xpb').style.width=(st.slv>=MAXLV?100:100*st.sxp/xpNeed(st.slv))+'%';
-  $('hpb').style.width=hp+'%';
+  $('hpb').style.width=hp+'%';$('cr').textContent=st.cry;$('al').textContent=st.alloy;
   const tier=Math.min(8,Math.floor(st.plv/5));P.crys.forEach((c,i)=>c.visible=i<tier);
   W.tglow.scale.setScalar(1+Math.min(1.5,st.slv*.04));
 }
-let toastT=0;
-function toast(s,ms=2200){const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,ms);}
+let toastT=0,toastImp=0;const toastQ=[];
+function toast(s,ms=2200,imp=ms>=3000){ // long messages are important: they queue instead of being overwritten
+  const now=performance.now();
+  if(toastImp>now){if(imp)toastQ.push([s,ms]);return;}
+  const t=$('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toastT);if(imp)toastImp=now+ms;
+  toastT=setTimeout(()=>{t.style.opacity=0;toastImp=0;if(toastQ.length){const q=toastQ.shift();setTimeout(()=>toast(q[0],q[1],true),300);}},ms);}
 function gainXp(x){
   if(st.slv>=MAXLV)return;st.sxp+=x;let up=false;
   while(st.slv<MAXLV&&st.sxp>=xpNeed(st.slv)){st.sxp-=xpNeed(st.slv);st.slv++;up=true;}
@@ -669,7 +711,7 @@ function gainXp(x){
 
 // ---------- input ----------
 const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0},keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyE')toggleMount();if(e.code==='KeyF')$('act').click();});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyE')toggleMount();if(e.code==='KeyF')$('act').click();if(e.code==='KeyG')$('act2').click();if(e.code==='KeyQ')pulse();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{
@@ -745,8 +787,11 @@ function hurtBlight(b,dmg,crit,from,push){
   burst(hp0,crit?'#ffcf7a':'#ff7aa0',crit?22:12,crit?8:5);dmgNum(hp0,dmg,crit);
   if(b.hp<=0){
     b.dead=b.wave?999:7;b.g.visible=false;burst(hp0,'#5ffff0',b.boss?120:50,b.boss?16:10);
-    const oz=b.boss?120:b.wave?15:10;wallet.oz+=oz;gainXp((b.boss?300:6)+Math.round(b.max/8));
-    toast((b.boss?'Çürüme Devi arındırıldı!':'Çürüme arındırıldı!')+' +'+oz+' Öz');updHud();
+    const nightK=isNight()?1.5:1,oz=Math.round((b.nest?150:b.boss?120:b.wave?15:10)*nightK),al=b.nest?4:b.boss?5:b.wave?2:(Math.random()<.5?1:0);
+    wallet.oz+=oz;st.alloy+=al;if(b.nest)st.cry+=2;gainXp((b.boss||b.nest?300:6)+Math.round(b.max/8));
+    toast((b.nest?'Çürüme Yuvası yok edildi! +2 Kristal':b.boss?'Çürüme Devi arındırıldı!':'Çürüme arındırıldı!')+' +'+oz+' Öz'+(al?' · +'+al+' Biyo-alaşım':'')+(nightK>1?' (gece bonusu)':''));updHud();
+    ev('purify');if(isNight())ev('nightkill');
+    if(b.nest){setTimeout(()=>{scene.remove(b.g);const i=blights.indexOf(b);if(i>=0)blights.splice(i,1);},100);nest=null;}
   }
 }
 function doHit(){
@@ -804,7 +849,7 @@ function renderPanel(){
   $('pcost').textContent=st.plv>=MAXLV?'En üst seviye.':`Sonraki seviye: ${c.oz} Öz`+(c.samples?` + ${c.samples} gen örneği (araştırma seviyesi)`:'')+'. Her 5 seviyede başında yeni bir kristal belirir.';
   $('pup').disabled=!ok;
   $('sinfo').textContent=st.slv>=MAXLV?'Seviye 100: en üst seviye.':`Seviye ${st.slv}/${MAXLV} · Hasar ${Math.round(spearDmg())} · Deneyim ${st.sxp}/${xpNeed(st.slv)}`;
-  $('tinfo').textContent=`${pets.length} türün Kuluçkahane'nin önünde yaşıyor. Gen Laboratuvarı'nda değiştirince adada da değişir. Arenada onlarla ordu savaşı yaparsın.`;
+  $('tinfo').textContent=`Kristal ${st.cry} · Biyo-alaşım ${st.alloy} · Şehir mutluluğu ${Math.round(st.happy)}/100. `+`${pets.length} türün Kuluçkahane'nin önünde yaşıyor. Gen Laboratuvarı'nda değiştirince adada da değişir. Arenada onlarla ordu savaşı yaparsın.`;
 }
 $('pup').addEventListener('click',()=>{
   const c=parsCost(st.plv);if(wallet.oz<c.oz||wallet.samples<c.samples||st.plv>=MAXLV)return;
@@ -827,7 +872,7 @@ function updWave(dt){
   $('wave').textContent=`İstila: ${left}/${wave.list.length} Çürüme kaldı`;
   if(!left){
     wave.list.forEach(b=>{scene.remove(b.g);blights.splice(blights.indexOf(b),1);});
-    wave=null;st.waves++;wallet.oz+=200;wallet.samples+=4;updHud();save();$('wave').style.display='none';
+    wave=null;st.waves++;wallet.oz+=200;wallet.samples+=4;st.happy=Math.min(100,st.happy+10);ev('wave');updHud();save();$('wave').style.display='none';
     toast('İstila püskürtüldü! +200 Öz, +4 gen örneği. Elfler seni alkışlıyor.',3600);
     for(let k=0;k<6;k++)setTimeout(()=>burst(new V((Math.random()-.5)*20,8+Math.random()*6,(Math.random()-.5)*20),['#5ffff0','#ffcf7a','#c9a2ff'][k%3],60,9),k*250);
   }
@@ -845,6 +890,212 @@ const go=u=>{save();location.href=u;};
 // ---------- labels over buildings ----------
 const lbls=buildings.map(b=>{const d=document.createElement('div');d.className='lbl';d.innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;document.body.appendChild(d);return d;});
 const lp=new V();
+
+
+// ---------- world systems: day/night, quests, NPCs, city upgrades, events ----------
+const DAY=240; // one full day = 4 minutes
+const dayL=()=>.5+.5*Math.cos((st.clock/DAY)*Math.PI*2); // 1 = noon, 0 = midnight
+const isNight=()=>dayL()<.3;
+const bgDay=new THREE.Color('#0c0a2c'),bgNight=new THREE.Color('#030212'),fogDay=new THREE.Color('#1a1248'),fogNight=new THREE.Color('#07051c');
+let wasNight=null;
+const has=c=>(c.oz||0)<=wallet.oz&&(c.cry||0)<=st.cry&&(c.alloy||0)<=st.alloy&&(c.samples||0)<=wallet.samples;
+const pay=c=>{wallet.oz-=c.oz||0;st.cry-=c.cry||0;st.alloy-=c.alloy||0;wallet.samples-=c.samples||0;};
+const give=r=>{wallet.oz+=r.oz||0;st.cry+=r.cry||0;st.alloy+=r.alloy||0;wallet.samples+=r.samples||0;};
+const costTxt=c=>[c.oz&&c.oz+' Öz',c.cry&&c.cry+' Kristal',c.alloy&&c.alloy+' Biyo-alaşım',c.samples&&c.samples+' gen örneği'].filter(Boolean).join(' + ');
+const npcOf=id=>elves.find(e=>e.role&&e.role.id===id);
+
+// quests: a story chain from the village head, then endless patrol tasks
+const QUESTS=[
+ {t:'Muhtar Aelira ile konuş',ev:'talk_muhtar',n:1,r:{oz:30},npc:'muhtar',tip:'Elf Salonu\'nun önünde bekliyor.'},
+ {t:'5 Öz tohumu topla',ev:'seed',n:5,r:{oz:40},tip:'Surların dışındaki amber ışıklar.'},
+ {t:'Yabani yaratıklardan 3 gen örneği al',ev:'sample',n:3,r:{cry:1},tip:'Kristal Sürüngen, Süzülen Medüz, Yosun Böceği.'},
+ {t:'Ocakçı Thalor ile kristal çıkar',ev:'mine',n:1,r:{oz:40},npc:'ocakci',tip:'Kristal Ocağı şehrin batısında.'},
+ {t:'Yıldız Pars\'la 150 m koş',ev:'ride',n:150,r:{oz:50},tip:'Önce yukarıdan kankanı çağır, sonra Bin.'},
+ {t:'6 Çürüme arındır',ev:'purify',n:6,r:{oz:60,alloy:3},tip:'Arındırılan Çürüme Biyo-alaşım bırakabilir.'},
+ {t:'Darbe yeteneğiyle 4 Çürüme vur',ev:'pulsehit',n:4,r:{cry:2},tip:'Darbe tuşu çevrendeki herkesi iter (Q).'},
+ {t:'Muhtar\'la bir binayı yükselt',ev:'upgrade',n:1,r:{oz:80},npc:'muhtar',tip:'Binalar Elf Salonu\'nun seviyesini geçemez.'},
+ {t:'Tüccar Fenno ile takas yap',ev:'trade',n:1,r:{alloy:2},npc:'tuccar',tip:'Pazar şehrin güneyinde.'},
+ {t:'Bakıcı Lysa ile türlerini besle',ev:'feed',n:1,r:{samples:2},npc:'bakici',tip:'Kuluçkahane\'nin yanında.'},
+ {t:'Bir elfin isteğini karşıla',ev:'request',n:1,r:{oz:60},tip:'Başında ! olan elfleri ara.'},
+ {t:'Gece bir Çürüme arındır',ev:'nightkill',n:1,r:{cry:2},tip:'Gece Çürüme hızlanır ama 1,5 kat Öz bırakır.'},
+ {t:'Yüzbaşı Kaelen ile istilayı püskürt',ev:'wave',n:1,r:{oz:200,cry:3},npc:'yuzbasi',tip:'Kaelen doğu kapıda. Savaş Kapısı da istilayı başlatır.'}];
+const PATROL=[
+ {t:'Devriye: 8 Çürüme arındır',ev:'purify',n:8,r:{oz:90,alloy:2}},
+ {t:'Devriye: 6 Öz tohumu topla',ev:'seed',n:6,r:{oz:60}},
+ {t:'Devriye: 4 gen örneği al',ev:'sample',n:4,r:{cry:1,oz:30}},
+ {t:'Devriye: Darbe ile 6 Çürüme vur',ev:'pulsehit',n:6,r:{cry:2}},
+ {t:'Devriye: 2 kez kristal çıkar',ev:'mine',n:2,r:{oz:70}},
+ {t:'Devriye: Pars\'la 300 m koş',ev:'ride',n:300,r:{oz:70}},
+ {t:'Devriye: 2 elfin isteğini karşıla',ev:'request',n:2,r:{oz:80,cry:1}},
+ {t:'Devriye: Kayıp bir elfi kurtar',ev:'rescue',n:1,r:{oz:90,samples:1}}];
+const curQ=()=>st.qi<QUESTS.length?QUESTS[st.qi]:PATROL[st.rep%PATROL.length];
+const questNpc=()=>curQ().npc||null;
+function ev(type,n=1){
+  const q=curQ();if(q.ev!==type)return;
+  st.qp+=n;if(st.qp>=q.n){give(q.r);burst(warden.position.clone().add(new V(0,2.4,0)),'#ffcf7a',50,8);
+    toast('Görev tamam: '+q.t+' · +'+costTxt(q.r),3200);st.qp=0;if(st.qi<QUESTS.length)st.qi++;else st.rep++;
+    if(st.qi===QUESTS.length&&type!=='rescue'&&q===QUESTS[QUESTS.length-1])setTimeout(()=>toast('Hikâye görevleri bitti! Artık her gün yeni devriye görevleri var.',3400),3400);updHud();save();}
+  updQuest();
+}
+function updQuest(){const q=curQ(),p=Math.min(q.n,Math.floor(st.qp));
+  $('quest').innerHTML=`<em>${st.qi<QUESTS.length?'GÖREV '+(st.qi+1)+'/'+QUESTS.length:'DEVRİYE'}</em>${q.t} · ${p}/${q.n}`;}
+function questTarget(){
+  const q=curQ();if(q.npc){const e=npcOf(q.npc);return e&&e.p;}
+  let best=null,bd=1e9;const near=list=>{for(const o of list){const d=o.distanceTo(pN);if(d<bd){bd=d;best=o;}}};
+  if(q.ev==='seed')near(seeds.map(s=>s.p));
+  else if(q.ev==='sample')near(crits.map(c=>c.p));
+  else if(q.ev==='purify'||q.ev==='pulsehit'||q.ev==='nightkill')near(blights.filter(b=>!b.dead).map(b=>b.p));
+  else if(q.ev==='request')near(elves.filter(e=>e.req).map(e=>e.p));
+  else if(q.ev==='rescue')near(elves.filter(e=>e.lost).map(e=>e.p));
+  return best;
+}
+$('quest').addEventListener('click',openQuests);$('qbtn').addEventListener('click',openQuests);
+
+// dialog helper
+function dlg(title,who,html,bind){$('dh').textContent=title;$('dw').textContent=who||'';$('db').innerHTML=html;$('dlg').style.display='grid';
+  $('db').querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>bind&&bind(b.dataset.a,b)));}
+$('dclose').addEventListener('click',()=>$('dlg').style.display='none');
+function openQuests(){
+  const rows=QUESTS.map((q,i)=>`<div class="q${i<st.qi?' done':''}"><b>${i<st.qi?'✓':i===st.qi?'▸':'·'}</b><span>${q.t}${i===st.qi?' · '+Math.min(q.n,Math.floor(st.qp))+'/'+q.n+'<br><small>'+q.tip+'</small>':''}</span></div>`).join('');
+  const pat=st.qi>=QUESTS.length?`<div class="q"><b>▸</b><span>${curQ().t} · ${Math.min(curQ().n,Math.floor(st.qp))}/${curQ().n}</span></div><p class="say">Tamamlanan devriye: ${st.rep}</p>`:'';
+  dlg('Görevler','Elf şehri · Gün '+st.days,rows+pat+`<p class="say">Şehrin mutluluğu: <b>${Math.round(st.happy)}/100</b> · Püskürtülen istila: ${st.waves}</p>`);
+}
+
+// named citizens and what they offer
+const SAY={
+ muhtar:['Muhafız, şehir sana emanet. Binalarımızı birlikte büyütelim.','Elf Salonu büyüdükçe diğer binalar da büyüyebilir.','Mutlu elfler daha iyi takas yapar, daha çok yardım eder.','Gece surların dışı tehlikelidir ama Çürüme o saatte daha çok Öz bırakır.'],
+ tuccar:['Pazar açık! Adil fiyat, parlak kristal.','Şehir mutluysa fiyatlarım da güler.','Biyo-alaşım az bulunur, Çürüme\'den düşer.'],
+ ocakci:['Kristal damarı her yarım dakikada biraz daha parlar.','Ocak büyüdükçe her kazmada daha çok kristal çıkar.','Gece yıldızlar kristali besler, derler.'],
+ bakici:['Türlerin burada mutlu. Beslersen daha neşeli koşarlar.','Gen Laboratuvarı\'nda bir türü değiştirirsen burada da değişir.','Yumurtaların biri bugün kıpırdadı!'],
+ yuzbasi:['Çürüme kenardan gelir. Surlar şehri korur ama dışarısı senin işin.','İstilada önce küçükleri temizle, Dev en sona kalsın.','Gözcü kulelerine çık, Çürüme\'yi haritada görürsün.','Darbe kalabalıkta işe yarar, kenara it, sonra mızrakla bitir.']};
+const sayI={};
+const nextSay=id=>{sayI[id]=((sayI[id]??-1)+1)%SAY[id].length;return SAY[id][sayI[id]];};
+const UPG=[['hall','Elf Salonu'],['lab','Gen Laboratuvarı'],['hatch','Kuluçkahane'],['market','Pazar'],['mine','Kristal Ocağı'],['tree','Işık Ağacı'],['wall','Sur'],['portal','Savaş Kapısı']];
+const HALLMAX=20;
+const upCost=(k,lv)=>{const m=k==='hall'?1.6:1;return {oz:Math.round((60+lv*25)*m),cry:Math.round((1+Math.floor(lv/4))*m),alloy:Math.round(Math.floor(lv/3)*m)};};
+const tradeRate=()=>st.happy>=80?100:120;
+const cdLeft=at=>Math.max(0,Math.ceil((at-Date.now())/1000));
+function openNpc(id){
+  const e=npcOf(id),R=e.role,line=nextSay(id);e.talk=3;e.bub.textContent=line;
+  if(id==='muhtar'){ev('talk_muhtar');
+    const rows=UPG.map(([k,n])=>{const lv=st.blv[k],c=upCost(k,lv),cap=k==='hall'?HALLMAX:st.blv.hall,can=lv<cap&&has(c);
+      return `<button class="sb" data-a="${k}" ${can?'':'disabled'}>${n} Sv ${lv} → ${lv+1}${lv>=cap?' (sınır: '+(k==='hall'?'demo sınırı':'Elf Salonu Sv '+cap)+')':' · '+costTxt(c)}</button>`;}).join('');
+    dlg(R.name,'Elf Salonu · şehir yönetimi',`<p class="say">${line}</p><p class="say">Mutluluk ${Math.round(st.happy)}/100 · Kristal ${st.cry} · Biyo-alaşım ${st.alloy} · Öz ${wallet.oz}</p>${rows}`,k=>{
+      const lv=st.blv[k],c=upCost(k,lv),cap=k==='hall'?HALLMAX:st.blv.hall;if(lv>=cap||!has(c))return;
+      pay(c);st.blv[k]++;buildings.forEach((b,i)=>{if(b.kind===k){b.lv=st.blv[k];lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;burst(new V(b.x,hgt(b.x,b.z)+b.h*.6,b.z),'#ffcf7a',60,8);}});
+      st.happy=Math.min(100,st.happy+3);toast(UPG.find(u=>u[0]===k)[1]+' seviye '+st.blv[k]+'!');ev('upgrade');updHud();save();openNpc('muhtar');});
+  }else if(id==='tuccar'){const r=tradeRate();
+    const T=[{a:'t1',c:{oz:r},g:{cry:1},l:r+' Öz → 1 Kristal'},{a:'t2',c:{cry:2},g:{samples:3},l:'2 Kristal → 3 gen örneği'},{a:'t3',c:{alloy:3},g:{oz:90},l:'3 Biyo-alaşım → 90 Öz'},{a:'t4',c:{samples:4},g:{alloy:1},l:'4 gen örneği → 1 Biyo-alaşım'}];
+    dlg(R.name,'Pazar · takas',`<p class="say">${line}</p>${st.happy>=80?'<p class="say">Şehir mutlu, kristal indirimli!</p>':''}`+T.map(x=>`<button class="sb" data-a="${x.a}" ${has(x.c)?'':'disabled'}>${x.l}</button>`).join(''),a=>{
+      const x=T.find(y=>y.a===a);if(!has(x.c))return;pay(x.c);give(x.g);toast('Takas: +'+costTxt(x.g));ev('trade');updHud();save();openNpc('tuccar');});
+  }else if(id==='ocakci'){const left=cdLeft(st.mineAt),y=1+Math.floor(st.blv.mine/5);
+    dlg(R.name,'Kristal Ocağı Sv '+st.blv.mine,`<p class="say">${line}</p><button class="sb" data-a="m" ${left?'disabled':''}>${left?'Damar dinleniyor: '+left+' sn':'Kristal çıkar (+'+y+')'}</button>`,()=>{
+      if(cdLeft(st.mineAt))return;st.mineAt=Date.now()+45000;st.cry+=y;burst(new V(-11,3,6),'#9ff7ff',50,7);toast('+'+y+' Yıldız Kristali');ev('mine');updHud();save();openNpc('ocakci');});
+  }else if(id==='bakici'){const left=cdLeft(st.feedAt);
+    dlg(R.name,'Kuluçkahane Sv '+st.blv.hatch,`<p class="say">${line}</p><p class="say">${pets.length} türün burada yaşıyor.</p><button class="sb" data-a="f" ${left||wallet.oz<15?'disabled':''}>${left?'Türlerin tok: '+left+' sn':'Türlerini besle (15 Öz)'}</button><button class="sb" data-a="l">Gen Laboratuvarı\'na git</button>`,a=>{
+      if(a==='l'){go('../lab/');return;}
+      if(cdLeft(st.feedAt)||wallet.oz<15)return;wallet.oz-=15;st.feedAt=Date.now()+30000;st.happy=Math.min(100,st.happy+2);pets.forEach(p=>{p.hopT=1.2;burst(p.g.position.clone().add(new V(0,1.5,0)),'#ff9ae0',20,4);});
+      toast('Türlerin mutlulukla zıplıyor!');ev('feed');updHud();save();openNpc('bakici');});
+  }else if(id==='yuzbasi'){
+    dlg(R.name,'Şehir muhafızı · doğu kapı',`<p class="say">${line}</p><p class="say">Püskürtülen istila: ${st.waves}${nest?' · Adada bir Çürüme Yuvası var!':''}</p><button class="sb" data-a="w" ${wave?'disabled':''}>${wave?'İstila sürüyor':'Çürüme istilasını başlat'}</button><button class="sb" data-a="a">Arenaya geç (ordu savaşı)</button>`,a=>{
+      if(a==='a'){go('../lab/?v=arena');return;}if(wave)return;$('dlg').style.display='none';startWave();});
+  }
+}
+
+// citizens' small requests (city mood)
+const REQS=[{k:'r1',t:'Işık lambam söndü. 1 kristal verir misin?',c:{cry:1}},{k:'r2',t:'Kuluçkahane için 25 Öz bağışlar mısın?',c:{oz:25}},{k:'r3',t:'Bahçeme ekmek için 1 gen örneği lazım.',c:{samples:1}},{k:'r4',t:'Evimin çatısı aktı. 1 Biyo-alaşım bulur musun?',c:{alloy:1}},{k:'r5',t:'Kardeşimin doğum günü! 40 Öz ile şenlik kuralım mı?',c:{oz:40}}];
+let reqT=20,happyT=0;
+function fulfil(e){if(!e.req)return;if(!has(e.req.c)){toast('Yeterli kaynağın yok: '+costTxt(e.req.c));return;}
+  pay(e.req.c);const r={oz:20+Math.floor(Math.random()*30)};give(r);st.happy=Math.min(100,st.happy+8);
+  e.talk=3;e.bub.textContent='Teşekkürler Muhafız!';e.req=null;burst(e.g.position.clone().add(new V(0,2.4,0)),'#ffcf7a',30,5);
+  toast('Elf mutlu! Mutluluk +8 · Hediye +'+r.oz+' Öz');ev('request');updHud();save();}
+function rescue(e){e.lost=false;e.g.scale.setScalar(.95);burst(e.g.position.clone().add(new V(0,1.5,0)),'#5ffff0',40,6);e.p.set(2,0,-4);e.tgt=null;
+  burst(new V(2,2,-4),'#5ffff0',40,6);wallet.oz+=80;st.happy=Math.min(100,st.happy+10);toast('Kayıp elf ailesine kavuştu! +80 Öz · Mutluluk +10',3000);ev('rescue');updHud();save();}
+
+// light tree, pond, towers
+function restTree(){const l=cdLeft(st.treeAt);if(l){toast('Işık Ağacı yeniden doluyor: '+l+' sn');return;}
+  st.treeAt=Date.now()+90000;hp=100;buffT=45;burst(new V(0,8,0),'#5ffff0',90,10);toast('Işık seni sardı: can doldu, 45 sn mızrak gücü +%20',3000);save();}
+function fish(){const l=cdLeft(st.fishAt);if(l){toast('Balıklar ürktü, biraz bekle: '+l+' sn');return;}
+  st.fishAt=Date.now()+25000;const cr=Math.random()<.18,oz=5+Math.floor(Math.random()*16);wallet.oz+=oz;if(cr)st.cry++;
+  burst(new V(POND.x,PONDY+.6,POND.z),'#7fd8ff',40,5);toast('Işıltı balığı! +'+oz+' Öz'+(cr?' · içinden kristal çıktı!':''));updHud();save();}
+const TOWERS=[...Array(8)].map((_,k)=>{const a=k/8*6.283+Math.PI/8;return new V(Math.cos(a)*WALL,0,Math.sin(a)*WALL);});
+const nearTower=()=>TOWERS.some(p=>Math.hypot(p.x-pN.x,p.z-pN.z)<3.3);
+let scoutT=0;
+function scoutTower(){scoutT=60;toast('Kuleden baktın: 60 sn boyunca tüm Çürüme haritada.',2600);}
+
+// Warden ability: environment pulse
+let pulseCd=0;
+function pulse(){
+  if(pulseCd>0)return;pulseCd=8;const R=mounted?9:7;let hits=0;
+  for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z)-(b.boss?1.5:0);
+    if(d<R){hurtBlight(b,Math.round(spearDmg()*1.5+(mounted?parsDmg()*.5:0)),false,warden.position,b.nest?0:3.5);hits++;}}
+  shock.t=0;shock.p.copy(pN);shake=.5;hp=Math.min(100,hp+10);burst(warden.position.clone().add(new V(0,1,0)),'#ffcf7a',70,12);
+  if(hits)ev('pulsehit',hits);else toast('Darbe boşa gitti, Çürüme\'ye yaklaş.');save();
+}
+$('pulse').addEventListener('click',pulse);
+
+// random world events (outside the walls)
+let evT=/[?&]olay\b/.test(location.search)?2:45,nest=null;
+const shards=[];
+function meteor(){toast('Meteor yağmuru! Adaya Yıldız Kristali düştü, topla!',3200);
+  for(let k=0;k<5;k++){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),B('#9ff7ff'));m.scale.y=1.8;const sp=new THREE.Sprite(addGlow('#5ffff0',.8));sp.scale.set(2.4,2.4,1);g.add(m,sp);scene.add(g);
+    shards.push({g,m,p:randWild(),y:40+k*6,life:90});}}
+function spawnNest(){if(nest)return;const b=mkBlight(true);b.nest=true;b.wave=true;b.p.copy(randWild());b.max=500+st.slv*10;b.hp=b.max;b.g.scale.setScalar(2.8);blights.push(b);nest=b;
+  toast('Adada bir Çürüme Yuvası belirdi! Haritadaki kırmızı halkayı bul.',3400);}
+function loseElf(){const e=elves.find(x=>!x.role&&!x.lost&&!x.req);if(!e)return;e.lost=true;e.tgt=null;e.p.copy(randWild());e.g.scale.setScalar(.7);
+  toast('Bir elf çocuğu surların dışında kayboldu! Onu bul.',3200);}
+function updWorld(dt,rdt,t,mag){
+  // day / night
+  st.clock=(st.clock+dt)%DAY;const L=dayL(),n=isNight();
+  sun.intensity=.25+1.85*L;hemi.intensity=.45+.8*L;rim.intensity=.6+.6*(1-L);
+  scene.background.copy(bgNight).lerp(bgDay,L);scene.fog.color.copy(fogNight).lerp(fogDay,L);
+  $('vig').style.opacity=n?1:0;
+  if(wasNight!==null&&n!==wasNight)toast(n?'Gece çöktü: Çürüme hızlandı ama 1,5 kat Öz bırakıyor.':'Gün doğdu. Işık Ağacı dinleniyor.',3000);
+  if(n!==wasNight){$('clk').textContent=n?'Gece':'Gündüz';$('clk').style.color=n?'#c9a2ff':'';}
+  wasNight=n;
+  // cooldowns
+  buffT=Math.max(0,buffT-dt);scoutT=Math.max(0,scoutT-dt);
+  if(pulseCd>0){pulseCd=Math.max(0,pulseCd-rdt);$('pulse').textContent=pulseCd>0?Math.ceil(pulseCd)+' sn':'Darbe';$('pulse').disabled=pulseCd>0;}
+  // events
+  evT-=dt;if(evT<=0){evT=70+Math.random()*50;const r=Math.random();if(r<.4)meteor();else if(r<.7&&!nest)spawnNest();else loseElf();}
+  for(let i=shards.length-1;i>=0;i--){const s=shards[i];const gy=walkH(s.p.x,s.p.z)+1;
+    if(s.y>gy){s.y=Math.max(gy,s.y-dt*30);if(s.y===gy)burst(new V(s.p.x,gy,s.p.z),'#9ff7ff',30,7);}
+    s.life-=dt;s.g.position.set(s.p.x,s.y+(s.y===gy?Math.sin(t*2+i)*.2:0),s.p.z);s.m.rotation.y+=dt*2;
+    if(s.y===gy&&s.g.position.distanceTo(warden.position)<(mounted?3:2.2)){st.cry++;burst(s.g.position,'#9ff7ff',20,4);toast('+1 Yıldız Kristali');updHud();save();s.life=0;}
+    if(s.life<=0){scene.remove(s.g);shards.splice(i,1);}}
+  // requests + mood
+  reqT-=dt;if(reqT<=0){reqT=55+Math.random()*40;if(!elves.some(e=>e.req)){const c=elves.filter(e=>!e.role&&!e.lost);const e=c[Math.floor(Math.random()*c.length)];if(e)e.req=REQS[Math.floor(Math.random()*REQS.length)];}}
+  happyT+=dt;if(happyT>60){happyT=0;st.happy=Math.max(30,st.happy-1);}
+  pets.forEach(p=>{if(p.hopT>0){p.hopT-=dt;p.g.position.y+=Math.abs(Math.sin(t*12))*.6;}});
+  // minimap (about 12 fps)
+  mmT-=rdt;if(mmT<=0){mmT=.08;drawMap(t);}
+}
+let mmT=0;const mmc=$('mm').getContext('2d');
+function drawMap(t){
+  const W2=224,c=W2/2,S=(c-6)/RI,g=mmc;g.clearRect(0,0,W2,W2);
+  const fx=camF.x,fz=camF.z,rx=-fz,rz=fx; // right vector of the camera on the ground
+  const P=(x,z)=>{const dx=x,dz=z;return [c+(dx*rx+dz*rz)*S,c-(dx*fx+dz*fz)*S];};
+  g.save();g.beginPath();g.arc(c,c,c-2,0,6.283);g.clip();
+  g.fillStyle='rgba(31,158,140,.35)';g.beginPath();g.arc(c,c,RI*S,0,6.283);g.fill();
+  g.strokeStyle='rgba(95,255,240,.8)';g.lineWidth=3;g.beginPath();g.arc(c,c,WALL*S,0,6.283);g.stroke();
+  let [px,py]=P(POND.x,POND.z);g.fillStyle='rgba(27,184,176,.8)';g.beginPath();g.arc(px,py,POND.r*S,0,6.283);g.fill();
+  for(const b of buildings){if(b.kind==='house'||b.kind==='wall')continue;[px,py]=P(b.x,b.z);g.fillStyle=b.kind==='portal'?'#ff5a7a':'#ffcf7a';g.fillRect(px-4,py-4,8,8);}
+  for(const s of shards){[px,py]=P(s.p.x,s.p.z);g.fillStyle='#9ff7ff';g.beginPath();g.arc(px,py,4,0,6.283);g.fill();}
+  for(const e of elves){if(!(e.role||e.req||e.lost))continue;[px,py]=P(e.p.x,e.p.z);g.fillStyle=e.lost||e.req?'#ffffff':'#3ff0d0';g.beginPath();g.arc(px,py,3.5,0,6.283);g.fill();}
+  for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z);if(!(scoutT>0||d<24||b.nest||b.wave))continue;[px,py]=P(b.p.x,b.p.z);
+    g.fillStyle='#ff3a6a';g.beginPath();g.arc(px,py,b.boss||b.nest?6:3.5,0,6.283);g.fill();if(b.nest){g.strokeStyle='#ff3a6a';g.lineWidth=2;g.beginPath();g.arc(px,py,10+Math.sin(t*4)*3,0,6.283);g.stroke();}}
+  if(summoned&&!mounted){[px,py]=P(parsN.x,parsN.z);g.fillStyle='#c9a2ff';g.beginPath();g.arc(px,py,4,0,6.283);g.fill();}
+  const qt=questTarget();if(qt){[px,py]=P(qt.x,qt.z);const dx=px-c,dy=py-c,l=Math.hypot(dx,dy),m=c-14;if(l>m){px=c+dx/l*m;py=c+dy/l*m;}
+    g.fillStyle='#ffb547';g.font='bold 22px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('★',px,py);}
+  g.restore();
+  // player arrow (always centred heading relative to camera)
+  [px,py]=P(pN.x,pN.z);const hx=head.x*rx+head.z*rz,hy=-(head.x*fx+head.z*fz),a=Math.atan2(hy,hx);
+  g.save();g.translate(px,py);g.rotate(a);g.fillStyle='#ffffff';g.beginPath();g.moveTo(9,0);g.lineTo(-6,6);g.lineTo(-3,0);g.lineTo(-6,-6);g.closePath();g.fill();g.restore();
+}
+function dailyReward(){
+  const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(st.day===k)return null;
+  st.day=k;st.days++;const r={oz:50+10*Math.min(st.days,10),cry:1+(st.days%7===0?3:0)};give(r);updHud();save();return 'Günlük ödül (gün '+st.days+'): +'+costTxt(r)+(st.days%7===0?' · 7. gün bonusu!':'');
+}
 
 // ---------- loop ----------
 const clock=new THREE.Clock();
@@ -869,7 +1120,7 @@ function frame(){
   if(mag>0.08){
     mv.normalize();head.lerp(mv,1-Math.exp(-(mounted?6:10)*dt));flat(head);
     const speed=(mounted?parsSpeed():7.5)*mag;
-    moveActor(pN,mv,speed*dt,mounted?1:.6);
+    moveActor(pN,mv,speed*dt,mounted?1:.6);if(mounted)ev('ride',speed*dt);
     if(look.id===null&&iy>0.2){camF.lerp(head,1-Math.exp(-1.3*dt*mag));flat(camF);}
     walkPh+=dt*speed*1.6;
   }else walkPh*=0.9;
@@ -939,7 +1190,7 @@ function frame(){
   // seeds
   for(const s of seeds){
     s.g.position.set(s.p.x,walkH(s.p.x,s.p.z)+1.1+Math.sin(t*2+s.ph)*.2,s.p.z);s.m.rotation.y+=dt*2;s.m.rotation.x+=dt;
-    if(s.g.position.distanceTo(wp)<(mounted?2.8:1.9)){wallet.oz+=5;updHud();burst(s.g.position,'#ffc260',14,3);s.p=randWild();save();}
+    if(s.g.position.distanceTo(wp)<(mounted?2.8:1.9)){wallet.oz+=5;updHud();burst(s.g.position,'#ffc260',14,3);s.p=randWild();ev('seed');save();}
   }
 
   // context action
@@ -965,6 +1216,7 @@ function frame(){
   for(const e of elves){
     const d=Math.hypot(e.p.x-pN.x,e.p.z-pN.z);let speed=0;
     if(d<4){const to=flat(tmp.set(pN.x-e.p.x,0,pN.z-e.p.z));e.f.lerp(to,1-Math.exp(-5*dt));flat(e.f);if(d<tb){tb=d;talkElf=e;}}
+    else if(e.role||e.lost){if(e.role&&e.p.distanceTo(e.home)>.5){const to=flat(tmp.set(e.home.x-e.p.x,0,e.home.z-e.p.z));e.f.lerp(to,1-Math.exp(-4*dt));flat(e.f);speed=1.3;moveActor(e.p,e.f,speed*dt,.4);}}
     else if(e.wait>0){e.wait-=dt;}
     else{if(!e.tgt)e.tgt=elfTarget();const to=tmp.set(e.tgt.x-e.p.x,0,e.tgt.z-e.p.z),dl=to.length();
       if(dl<.6){e.tgt=null;e.wait=2+Math.random()*4;}else{flat(to);e.f.lerp(to,1-Math.exp(-4*dt));flat(e.f);speed=1.3;moveActor(e.p,e.f,speed*dt,.4);if(Math.hypot(e.p.x,e.p.z)>WALL-1.5){e.tgt=null;}}}
@@ -976,11 +1228,20 @@ function frame(){
     const show=d<7&&e.talk>0;
     if(show){lp.set(e.p.x,hgt(e.p.x,e.p.z)+2.9,e.p.z);const s=scr(lp);if(s){e.bub.style.display='block';e.bub.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;}else e.bub.style.display='none';}
     else e.bub.style.display='none';
+    const tag=e.role?e.role.name:e.lost?'Kayıp elf':e.req?'İsteği var':'';
+    if(tag&&d<16){lp.set(e.p.x,hgt(e.p.x,e.p.z)+(e.lost?2.2:2.75),e.p.z);const s=scr(lp);if(s&&!show){e.nm.textContent=tag;e.nm.className='nm'+((e.req||e.lost||(e.role&&questNpc()===e.role.id))?' ask':'');e.nm.style.display='block';e.nm.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;}else e.nm.style.display='none';}
+    else e.nm.style.display='none';
   }
   if(dLab<5.5){actKey='lab';setAct('Gen Laboratuvarı\'na gir',()=>go('../lab/'),null,null);}
   else if(dPortal<5){actKey='portal';setAct('Ordu savaşı (arena)',()=>go('../lab/?v=arena'),wave?null:'Çürüme istilasını başlat',startWave);}
+  else if(talkElf&&talkElf.role){const e=talkElf;actKey='npc'+e.role.id;setAct(e.role.name+' ile konuş',()=>openNpc(e.role.id),null,null);}
+  else if(talkElf&&talkElf.lost){const e=talkElf;actKey='lost';setAct('Kayıp elfi şehre götür',()=>rescue(e),null,null);}
+  else if(talkElf&&talkElf.req){const e=talkElf;actKey='req'+elves.indexOf(e)+e.req.k;setAct('Dinle',()=>{e.talk=4;e.bub.textContent=e.req.t;},'Yardım et ('+costTxt(e.req.c)+')',()=>fulfil(e));}
   else if(talkElf){actKey='elf'+elves.indexOf(talkElf);setAct('Konuş',()=>{talkElf.talk=4;talkElf.line=LINES[Math.floor(Math.random()*LINES.length)];talkElf.bub.textContent=talkElf.line;},null,null);}
-  else if(near){actKey='c'+crits.indexOf(near);setAct(TYPES[near.t].name+': gen örneği al',()=>{const c=near;if(!c||c.cool>0)return;c.jump=1;c.cool=20;wallet.samples++;updHud();save();toast(TYPES[c.t].name+': +1 gen örneği');burst(c.g.position.clone().add(new V(0,1.5,0)),TYPES[c.t].col,24,4);},null,null);}
+  else if(Math.hypot(pN.x,pN.z)<3.4){actKey='tree';setAct('Işık Ağacı\'nda dinlen',restTree,null,null);}
+  else if(Math.hypot(pN.x-POND.x,pN.z-POND.z)<POND.r+2.2){actKey='pond';setAct('Işıltı balığı yakala',fish,null,null);}
+  else if(nearTower()){actKey='tower';setAct('Gözcü kulesinden bak',scoutTower,null,null);}
+  else if(near){actKey='c'+crits.indexOf(near);setAct(TYPES[near.t].name+': gen örneği al',()=>{const c=near;if(!c||c.cool>0)return;c.jump=1;c.cool=20;wallet.samples++;updHud();ev('sample');save();toast(TYPES[c.t].name+': +1 gen örneği');burst(c.g.position.clone().add(new V(0,1.5,0)),TYPES[c.t].col,24,4);},null,null);}
   else if(actKey!==lastAct)setAct(null);
   if(!actKey&&lastAct)setAct(null);
   lastAct=actKey;
@@ -989,9 +1250,11 @@ function frame(){
   for(const b of blights){
     if(b.dead){if(!b.wave){b.dead-=dt;if(b.dead<=0)respawnBlight(b);}continue;}
     const d=b.g.position.distanceTo(wp);b.cool=Math.max(0,b.cool-dt);b.flash=Math.max(0,b.flash-dt);
-    let speed=b.wave?2.2:1.2;const reach=b.boss?3.6:2.3;
+    if(b.nest){b.f.set(0,0,1);}
+    let speed=b.nest?0:(b.wave?2.2:1.2)*(isNight()?1.25:1);const reach=b.boss?3.6:2.3;
     const chase=b.wave?40:14;
-    if(d<chase){const to=flat(tmp.copy(wp).sub(b.g.position));b.f.lerp(to,1-Math.exp(-4*dt));speed=d>reach-.4?(b.boss?2.6:3.4):0;}
+    if(b.nest){}
+    else if(d<chase){const to=flat(tmp.copy(wp).sub(b.g.position));b.f.lerp(to,1-Math.exp(-4*dt));speed=d>reach-.4?(b.boss?2.6:3.4)*(isNight()?1.15:1):0;}
     else if(b.wave){const to=flat(tmp.set(-b.p.x,0,-b.p.z));b.f.lerp(to,1-Math.exp(-2*dt));}
     else b.f.applyAxisAngle(UP,Math.sin(t*.5+b.ph)*dt);
     flat(b.f);
@@ -1026,7 +1289,7 @@ function frame(){
     if(d<13){lp.set(b.x,hgt(b.x,b.z)+b.h+.6,b.z);const s=scr(lp);if(s&&s[1]>100){el.style.display='block';el.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;el.style.opacity=Math.min(1,(13-d)/4);}else el.style.display='none';}
     else el.style.display='none';});
 
-  updWave(dt);
+  updWave(dt);updWorld(dt,rdt,t,mag);
   updParts(dt);updNums(rdt);updIslands(t);
   saveT+=dt;if(saveT>5){saveT=0;save();}
   composer.render();
@@ -1035,7 +1298,7 @@ function frame(){
 boot();
 
 $('load').style.display='none';$('go').style.display='inline-block';
-$('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();toast('Elf şehrine hoş geldin. Işıldayan cam kubbe Gen Laboratuvarı, doğu kapının dışında Savaş Kapısı var.',3200);});
+$('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();toast('Elf şehrine hoş geldin. Görev için Muhtar Aelira\'yı bul (haritada ★).',3200);const dr=dailyReward();if(dr)setTimeout(()=>toast(dr,3400),3400);});
 addEventListener('pagehide',save);
 requestAnimationFrame(frame);
 }
