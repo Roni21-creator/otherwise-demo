@@ -2,6 +2,13 @@
 
 Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldız Pars'la binicilik ve kombo savaş, Gen Laboratuvarı'nda tür tasarımı, yapay zekâ ordularına karşı arena ve adaya Çürüme istilası.
 
+## Uygulama olarak (Android ve Windows)
+
+- `android/`: tek ekranlı WebView uygulaması. Oyun dosyaları uygulamanın içinde, internet izni yok. Yatay ve tam ekran açılır.
+- `desktop/`: Neutralinojs ile tek dosyalık Windows .exe (Windows 10/11'deki WebView2'yi kullanır).
+- `.github/workflows/apps.yml` her değişiklikte ikisini de derler ve **taslak** (herkese açık olmayan) bir GitHub sürümüne ekler. Boyutlar: APK yaklaşık 1 MB, Windows .exe yaklaşık 3,8 MB.
+- Test sürümleri depodaki `android/app/debug.keystore` ile imzalanır (standart "android" şifresi, gizli değil). Google Play için ayrı bir yayın anahtarı gerekir.
+
 ## v0.6: eğitim, müzik, kayıt yedeği, ebeveyn ayarı, PC kontrolleri
 
 - **Eğitim:** ilk kez oynayana 6 kısa adım (yürü, kamera, kombo, Pars'ı çağır, bin, görevler). Geçilebilir, Menü'den yeniden oynanır. Eski kayıtlarda çıkmaz.
