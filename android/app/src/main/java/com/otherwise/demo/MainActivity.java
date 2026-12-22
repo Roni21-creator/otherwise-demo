@@ -36,7 +36,12 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-                return loader.shouldInterceptRequest(r.getUrl());
+                Uri u = r.getUrl();
+                String path = u.getPath();
+                // a folder link such as "ada/" or "lab/?v=arena" means that folder's index.html
+                if (path == null || path.isEmpty() || path.endsWith("/"))
+                    u = u.buildUpon().path((path == null || path.isEmpty() ? "/" : path) + "index.html").build();
+                return loader.shouldInterceptRequest(u);
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
