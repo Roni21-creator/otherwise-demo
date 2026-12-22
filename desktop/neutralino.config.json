@@ -1,0 +1,28 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "com.otherwise.demo",
+  "version": "0.6.0",
+  "defaultMode": "window",
+  "port": 51873,
+  "documentRoot": "/game/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": false,
+  "tokenSecurity": "one-time",
+  "logging": { "enabled": false, "writeToLogFile": false },
+  "modes": {
+    "window": {
+      "title": "OTHERWISE",
+      "width": 1280, "height": 720, "minWidth": 800, "minHeight": 450,
+      "center": true, "resizable": true, "maximize": false,
+      "icon": "/game/icon.png", "enableInspector": false, "exitProcessOnClose": true
+    }
+  },
+  "cli": {
+    "binaryName": "OTHERWISE",
+    "resourcesPath": "/game/",
+    "extensionsPath": "/extensions/",
+    "binaryVersion": "6.11.0",
+    "clientVersion": "6.11.0"
+  }
+}
