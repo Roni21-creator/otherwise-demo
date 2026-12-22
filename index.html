@@ -42,7 +42,7 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
 <body>
 <header class="hero"><div>
   <h1>OTHERWISE</h1>
-  <p class="sub">Lumora'yı Çürüme'den kurtar: elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme · v0.4</p>
+  <p class="sub">Lumora'yı Çürüme'den kurtar: elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme · v0.5</p>
 </div></header>
 <main>
   <a class="play" href="ada/">Adaya in ▸</a>
@@ -57,6 +57,8 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
     <li>Adaya in. Şehrin içi güvenli, surların dışında Çürüme dolaşıyor. Gece daha tehlikeli ama daha kazançlı.</li>
     <li>Muhtar Aelira'yla konuş, Lumora'nın hikâyesini başlat. Mini haritadaki ★ seni hedefe götürür.</li>
     <li>Her gün 3 yeni günlük görev ve bir günlük sandık seni bekler. Bir gün oynamazsan hiçbir şey kaybetmezsin.</li>
+    <li>Her hafta 5 haftalık görev, haftalık sandık ve Yüzbaşı Kaelen'le <b>Haftanın Devi</b> avı. Her ay bir <b>aylık etkinlik</b>: Ozan Mirel'in hikâyesi, adada etkinlik eşyaları, ayın canavarı ve ücretsiz ödül yolu (ücretli Yıldız Geçişi bu demoda yalnızca önizleme).</li>
+    <li>Adanın vahşi tarafında şelaleleri, taş kemerleri ve eski Muhafız kalıntılarını keşfet. 6 <b>Muhafız Taşı</b>'nı oku, adanın eski hikâyesini öğren.</li>
     <li>Başında <b>!</b> olan elflere yardım et, kayıp elfleri kurtar: şehrin mutluluğu artar.</li>
     <li>Kristal çıkar, Pazar'da takas yap, binaları yükselt. Meteor yağmurunu ve Çürüme Yuvası'nı kaçırma.</li>
     <li>Tohum topla (Öz), yabani yaratıklardan gen örneği al, Çürüme'yi arındır.</li>
@@ -72,7 +74,7 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
 (function(){
   var g=function(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   var w=g('otherwise-wallet')||{oz:1850,samples:16},i=g('otherwise-island')||{slv:32,plv:35,waves:0},bl=i.blv||{hall:12};
-  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Kristal <b>'+(i.cry==null?6:i.cry)+'</b></span><span>Elf Salonu <b>Sv '+(bl.hall||12)+'</b></span><span>Hikâye <b>'+Math.min(17,(i.qi||0))+'/17</b></span><span>Başarım <b>'+((i.ach||[]).length)+'/12</b></span><span>Mutluluk <b>'+Math.round(i.happy==null?72:i.happy)+'</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
+  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Kristal <b>'+(i.cry==null?6:i.cry)+'</b></span><span>Elf Salonu <b>Sv '+(bl.hall||12)+'</b></span><span>Hikâye <b>'+Math.min(17,(i.qi||0))+'/17</b></span><span>Başarım <b>'+((i.ach||[]).length)+'/15</b></span><span>Mutluluk <b>'+Math.round(i.happy==null?72:i.happy)+'</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
   var b=document.getElementById('reset'),armed=false;
   b.addEventListener('click',function(){
     if(!armed){armed=true;b.textContent='Emin misin? Tekrar bas';setTimeout(function(){armed=false;b.textContent='İlerlemeyi sıfırla';},3000);return;}

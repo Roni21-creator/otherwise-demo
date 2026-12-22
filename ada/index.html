@@ -70,6 +70,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #quest{pointer-events:auto;max-width:min(330px,48vw);white-space:normal;text-align:left;border-color:rgba(255,181,71,.55);cursor:pointer;color:var(--ink);font:700 12px system-ui,sans-serif;line-height:1.25}
 #quest em{font-style:normal;color:var(--amber);display:block;font-size:11px;letter-spacing:.04em}
 #daily{pointer-events:auto;border-color:rgba(63,240,208,.55);cursor:pointer;color:var(--ink);font:700 12px system-ui,sans-serif;line-height:1.25;text-align:left}#daily em{font-style:normal;color:var(--teal);display:block;font-size:11px;letter-spacing:.04em}
+#evchip{pointer-events:auto;border-color:rgba(201,162,255,.6);cursor:pointer;color:var(--ink);font:700 12px system-ui,sans-serif;line-height:1.25;text-align:left;max-width:min(260px,30vw)}#evchip em{font-style:normal;display:block;font-size:11px;letter-spacing:.04em}
 #qbtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--amber);background:rgba(10,8,34,.7);font-size:14px}
 #mm{position:fixed;left:auto;bottom:auto;inset:auto;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 56px);width:112px;height:112px;border-radius:50%;border:1px solid rgba(167,123,255,.5);background:rgba(10,8,34,.55);pointer-events:none}
 #pulse{border-color:var(--amber);background:rgba(90,60,10,.78)}
@@ -124,7 +125,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="hud">
   <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="qbtn">Görevler</button><button id="menu">Menü</button></div>
   <div class="row"><span class="chip"><span class="lab">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip">Kristal <i id="cr">0</i></span><span class="chip">Biyo-alaşım <u id="al">0</u></span><span class="chip" id="clk">Gündüz</span></div>
-  <div class="row"><button class="chip" id="quest"></button><button class="chip" id="daily"></button></div>
+  <div class="row"><button class="chip" id="quest"></button><button class="chip" id="daily"></button><button class="chip" id="evchip"></button></div>
 </div>
 <div id="vig"></div><div id="hurt"></div><canvas id="mm" width="224" height="224"></canvas><div id="wave"></div>
 <div id="toast"></div>
@@ -350,6 +351,20 @@ const woodM=M('#e8dcc4',{roughness:.7,emissive:'#3a2a20',emissiveIntensity:.3});
 const leafM=M('#2fb79f',{roughness:.6,flatShading:true,emissive:'#0b5a50',emissiveIntensity:.5});
 const leafV=M('#8a5ad8',{roughness:.6,flatShading:true,emissive:'#3a1a80',emissiveIntensity:.5});
 const goldM=M('#ffcf7a',{metalness:.85,roughness:.25,emissive:'#7a4a00',emissiveIntensity:.6});
+// procedural textures (drawn in code, nothing downloaded): cut stone blocks and plaster with timber grain
+function canvasTex(w,h,draw,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+let seedR=11;const rnd=()=>(seedR=(seedR*16807)%2147483647)/2147483647;
+stoneM.map=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#9a96a8';g.fillRect(0,0,w,h);const rows=6,rh=h/rows;
+  for(let r=0;r<rows;r++){let x=-(r%2)*24;while(x<w){const bw=36+rnd()*34,l=200+rnd()*55|0;g.fillStyle=`rgb(${l},${l-4},${l+6})`;g.fillRect(x+2,r*rh+2,bw-4,rh-4);
+    for(let k=0;k<14;k++){const v=rnd()*40-20|0;g.fillStyle=`rgba(${v>0?255:0},${v>0?255:0},${v>0?255:0},${Math.abs(v)/400})`;g.fillRect(x+2+rnd()*(bw-8),r*rh+2+rnd()*(rh-8),3+rnd()*6,2+rnd()*4);}
+    g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x+2,r*rh+2,bw-4,2);g.fillStyle='rgba(0,0,0,.2)';g.fillRect(x+2,r*rh+rh-4,bw-4,2);x+=bw;}}},2,1);
+stoneM.needsUpdate=true;
+woodM.map=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#f4efe4';g.fillRect(0,0,w,h);
+  for(let k=0;k<900;k++){const v=rnd()*30|0;g.fillStyle=`rgba(${120+v},${100+v},${80+v},.06)`;g.fillRect(rnd()*w,rnd()*h,2+rnd()*5,1+rnd()*3);}
+  g.fillStyle='#8a6a4a';for(const x of [0,64,128,192]){g.fillRect(x,0,10,h);g.fillStyle='rgba(60,40,20,.35)';g.fillRect(x+7,0,3,h);g.fillStyle='#8a6a4a';}
+  g.fillRect(0,0,w,9);g.fillRect(0,h-9,w,9);
+  for(let x=0;x<4;x++){g.strokeStyle='#8a6a4a';g.lineWidth=6;g.beginPath();g.moveTo(x*64+10,h*.55);g.lineTo(x*64+64,h*.25);g.stroke();}},3,1);
+woodM.needsUpdate=true;
 const winM=B('#ffd27a'),glowT=B('#5ffff0');
 function leafRoof(r,h,mat){ // elegant curved elf roof
   const pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push(new THREE.Vector2(r*(1-t)**1.6*(1+.15*Math.sin(t*3.1)),t*h));}
@@ -438,12 +453,65 @@ PORTAL.g.rotation.y=Math.PI/2;colliders.push({x:PORTAL.x,z:PORTAL.z-2.7,r:.6},{x
 // ---------- elf citizens ----------
 const LINES=['Hoş geldin, Muhafız!','Surlar sağlam, Çürüme içeri giremez.','Kuluçkahane bugün iki yumurta verdi.','Gen Laboratuvarı\'nda yeni bir tür tasarla!','Savaş Kapısı doğu kapının hemen dışında.','Işık Ağacı bu gece çok parlak.','Yıldız Pars ne kadar büyümüş!','Komşu adalar bu akşam yaklaşıyor.','Kristal Ocağı yeni bir damar buldu.','Pazar yarın yine kurulacak.','Çürüme istilasında yanında olacağız.','Elf Salonu büyüdükçe şehir de büyüyor!','Büyükannem Çürüme\'den önce Gök Denizi\'nin masmavi olduğunu anlatırdı.','Işık Ağacı\'nın kalbinde eski bir ışık uyur, derler.','Lumora eski dilde "parlayan yuva" demek.','Eskiden yedi Muhafız varmış. Şimdi bir tek sen kaldın.','Kuleler ateş edince kendimi güvende hissediyorum.','Meteor taşları kristalden yapılmış, toplamayı unutma!','Hazine sandıkları eski Muhafızlardan kalmış, derler.','Şehir çok mutlu olunca Işık Festivali başlar!'];
 const elves=[];
+// ---------- monthly events: each lasts the whole calendar month ----------
+// boss = which fantastic monster model; the monster is a sky creature the Blight has wrapped, beating it purifies and frees it
+const EVENTS=[
+ {n:'Yıldız Yağmuru',boss:'yilan',bn:'Göksel Yılan',col:'#7fb2ff',em:'#2a4aa0',it:'Yıldız tozu',ic:'#d8ecff',tx:[
+  'Ozan Mirel bir kayan yıldızla geldi: "Yılın ilk gecesinde gökten yıldız tozu yağar. Ama bu yıl tozun bir kısmı Göksel Yılan\'ın pullarına yapıştı ve Çürüme onu sardı."',
+  'Elfler yıldız tozuyla fenerlerini doldurdu. Ozan: "Yılan aslında rüzgârların bekçisidir. Kızgın değil, yalnızca acı çekiyor. Toz parladıkça onu çağırabiliriz."',
+  'Gökyüzü titredi: Göksel Yılan şehrin kenarına süzüldü. Onu yen, pullarındaki Çürüme\'yi temizle, rüzgârlar yeniden şarkı söylesin.']},
+ {n:'Anka\'nın Dönüşü',boss:'anka',bn:'Kül Ankası',col:'#ff7a3a',em:'#a03000',it:'Anka tüyü',ic:'#ffd27a',tx:[
+  'Ozan Mirel elinde yanmayan bir tüyle geldi: "Her yüz yılda bir Anka küllerinden doğar. Bu kez külleri Çürüme ile karıştı. Tüylerini topla, ateşi hatırlasın."',
+  'Tüyler şehre sıcaklık getirdi, Işık Ağacı\'nın yaprakları turuncuya döndü. Ozan: "Anka kimseye zarar vermek istemez. Uçtuğu yerde çiçek açardı."',
+  'Kül Ankası adanın üstünde döndü ve indi. Onu yen ki küllerinden temiz bir ateşle yeniden doğsun.']},
+ {n:'Fırtına Ayı',boss:'ejder',bn:'Fırtına Ejderi',col:'#7a8cff',em:'#2a2a90',it:'Fırtına kristali',ic:'#9ff7ff',tx:[
+  'Rüzgâr sertleşti, Ozan Mirel pelerinini tutarak geldi: "Fırtına Ejderi bulutların içinde uyurdu. Çürüme onu uyandırdı. Yıldırımın bıraktığı kristalleri topla."',
+  'Kristaller kulelere takıldı, surlar mavi mavi parladı. Ozan: "Ejder fırtınayı kontrol edemiyor. Ona yeniden huzur verirsek bulutlar dinlenir."',
+  'Gök gürledi: Fırtına Ejderi kanatlarını açtı ve şehre yöneldi. Onu yen, kanatlarındaki Çürüme dağılsın.']},
+ {n:'Çiçek Uyanışı',boss:'titan',bn:'Yosun Devi',col:'#5fd07a',em:'#1a6a30',it:'Işık çiçeği tohumu',ic:'#ffb3d9',tx:[
+  'Bahar geldi ama çiçekler açmadı. Ozan Mirel: "Yosun Devi adanın köklerini uyutur, uyandırır. Şimdi Çürüme yüzünden uyanamıyor. Işık tohumlarını topla."',
+  'Tohumlar ekildi, şehrin sokakları pembe ışıklarla doldu. Ozan: "Dev her baharda elflerle dans ederdi. Bu yıl da dans etsin istiyoruz."',
+  'Yer sarsıldı: Yosun Devi şehrin kenarında doğruldu. Onu yen, sırtındaki Çürüme temizlensin, ada çiçeğe dursun.']},
+ {n:'Gök Regattası',boss:'yilan',bn:'Bulut Yılanı',col:'#bfe8ff',em:'#3a7aa0',it:'Bulut yelkeni',ic:'#ffffff',tx:[
+  'Adalar arasında yelkenli yarışı zamanı! Ozan Mirel: "Ama Bulut Yılanı yolları karıştırıyor. Kopan bulut yelkenlerini topla, yarış başlasın."',
+  'Elfler küçük gök kayıkları yaptı, Pazar bayraklarla süslendi. Ozan: "Yılan eskiden yarışçılara yol gösterirdi. Çürüme onun gözlerini bulandırdı."',
+  'Bulut Yılanı bulutların arasından çıktı. Onu yen ki gökyollarını yeniden göstersin.']},
+ {n:'Güneş Şenliği',boss:'anka',bn:'Güneş Ankası',col:'#ffd23a',em:'#a07000',it:'Güneş taşı',ic:'#fff0a0',tx:[
+  'En uzun gün yaklaşıyor. Ozan Mirel: "Güneş Ankası her yaz adaya ışık taşır. Bu yıl ışığı Çürüme ile karardı. Güneş taşlarını topla."',
+  'Güneş taşları gece bile parlıyor, elfler sokakta şarkı söylüyor. Ozan: "Anka şarkıları sever. Belki bizi duyar."',
+  'Güneş Ankası alevler saçarak indi. Onu yen, kanatları yeniden altın gibi parlasın.']},
+ {n:'Derin Gelgit',boss:'yilan',bn:'Gelgit Yılanı',col:'#3ad0c8',em:'#0a6a70',it:'Gök incisi',ic:'#e0fff8',tx:[
+  'Gölet sularında garip dalgalar var. Ozan Mirel: "Gelgit Yılanı adanın altındaki gök denizinde yaşar. Çürüme onu yüzeye itti. Kıyıya vuran incileri topla."',
+  'İnciler Kuluçkahane\'yi süsledi, türlerin çok mutlu. Ozan: "Yılan incilerini kaybettiği için üzgün. Onları gördüğünde sakinleşecek."',
+  'Gelgit Yılanı sulardan yükseldi. Onu yen, incilerini ve huzurunu geri ver.']},
+ {n:'Kızıl Kum',boss:'titan',bn:'Kum Devi',col:'#e0804a',em:'#7a2a10',it:'Kum camı',ic:'#ffcf9a',tx:[
+  'Sıcak bir rüzgâr kızıl kum getirdi. Ozan Mirel: "Kum Devi çöl adalarının bekçisidir. Çürüme onu buraya sürükledi. Kumdan oluşan camları topla."',
+  'Ocakçı Thalor kum camlarından fenerler yaptı. Ozan: "Dev evini özlüyor. Onu yenip arındırırsak eve dönebilir."',
+  'Kum fırtınası içinde Kum Devi belirdi. Onu yen ki temizlenip kendi adasına dönsün.']},
+ {n:'Hasat Işığı',boss:'ejder',bn:'Hasat Ejderi',col:'#e0b040',em:'#7a5000',it:'Altın başak',ic:'#ffe08a',tx:[
+  'Hasat zamanı! Ozan Mirel: "Hasat Ejderi tarlaları korur, ama Çürüme onu tarlalara saldırtıyor. Altın başakları topla, şenlik sofrasını kuralım."',
+  'Elfler altın başaklardan ekmek yaptı, şehir mis gibi kokuyor. Ozan: "Ejderin en sevdiği şey sıcak ekmekmiş. Şaka değil!"',
+  'Hasat Ejderi gökten indi, kanatları rüzgâr estirdi. Onu yen, tarlaların koruyucusu geri dönsün.']},
+ {n:'Gölge Ayı',boss:'ejder',bn:'Gölge Ejderi',col:'#8a5ad0',em:'#3a1a70',it:'Gölge feneri',ic:'#c9a2ff',tx:[
+  'Geceler uzadı. Ozan Mirel: "Gölge Ejderi karanlıktan korkan çocukları korurdu. Şimdi kendisi karanlıkta kayboldu. Gölge fenerlerini topla."',
+  'Fenerler kapılara asıldı, karanlık sokaklar bile güvenli. Ozan: "Ejder ışığı görünce yolunu bulacak."',
+  'Gölge Ejderi fenerlerin ışığına geldi. Onu yen, karanlığın içindeki Çürüme dağılsın.']},
+ {n:'Sis Ormanı',boss:'titan',bn:'Sis Devi',col:'#a0b8c8',em:'#3a5060',it:'Sis çiçeği',ic:'#e8f4ff',tx:[
+  'Sabahları adayı yoğun bir sis sarıyor. Ozan Mirel: "Sis Devi ormanları serin tutar. Çürüme sisini ağırlaştırdı. Sisin içindeki çiçekleri topla."',
+  'Sis çiçekleri şehrin her köşesinde hafifçe parlıyor. Ozan: "Dev yavaş ve sabırlıdır. Onu korkutmadan arındırmalıyız."',
+  'Sisin içinden Sis Devi çıktı. Onu yen, sis hafiflesin, ormanlar nefes alsın.']},
+ {n:'Ayaz Işıkları',boss:'titan',bn:'Ayaz Devi',col:'#8fdfff',em:'#2a6a9a',it:'Ayaz yıldızı',ic:'#e8fbff',tx:[
+  'Ozan Mirel karlı bir rüzgârla geldi: "Kuzeyde Ayaz Devi uyandı. Eskiden adaların karını kristale çeviren iyi bir devdi, şimdi Çürüme onu sardı. Ayaz yıldızlarını topla, ışıkları onu sakinleştirir."',
+  'Elfler ayaz yıldızlarını fenerlere astı. Ozan bir şarkı söyledi: "Dev yalnız. Yüzyıllardır kimse onunla konuşmadı." Muhtar Aelira ay sonuna kadar Ayaz Işıkları şenliği olacağını duyurdu.',
+  'Yıldızlar yeterince parladı. Ayaz Devi şehrin kenarına geldi. Onu yen, Çürüme\'den arındır. Devin kalbi temizlenince adaya ilk kar yağacak.']}];
+const EVI=new Date().getMonth(),EVT=EVENTS[EVI];
 const ROLES=[
  {id:'muhtar',name:'Muhtar Aelira',x:-4.6,z:-4.4,robe:'#c08a3a',hair:'#f0f0f0'},
  {id:'tuccar',name:'Tüccar Fenno',x:-1,z:6.4,robe:'#d0507a',hair:'#ffd98a'},
  {id:'ocakci',name:'Ocakçı Thalor',x:-7.6,z:3.6,robe:'#3fa0c8',hair:'#7ff0e0'},
  {id:'bakici',name:'Bakıcı Lysa',x:6.4,z:4.6,robe:'#3a8f5a',hair:'#ffb3d9'},
- {id:'yuzbasi',name:'Yüzbaşı Kaelen',x:16,z:3,robe:'#7b52c8',hair:'#c9a2ff'}];
+ {id:'yuzbasi',name:'Yüzbaşı Kaelen',x:16,z:3,robe:'#7b52c8',hair:'#c9a2ff'},
+ {id:'ozan',name:'Ozan Mirel',x:1.6,z:-8.6,robe:'#2a6fb0',hair:'#fff2c0'}];
 {
   const skins=['#f3dccb','#e8c9b4','#f5e6da','#dcbfae'],hairs=['#e8e8ff','#ffd98a','#7ff0e0','#c9a2ff','#f0f0f0','#ffb3d9'],robes=['#2fb79f','#7b52c8','#3fa0c8','#c08a3a','#d0507a','#3a8f5a'];
   const spots=[[0,-4],[-6,-3],[6,-3],[-3,6],[4,5],[-12,2],[12,2],[0,15],[-9,-13],[9,-13],[0,-17],[-15,-8],[15,-8]];
@@ -464,6 +532,10 @@ const ROLES=[
     const circ=new THREE.Mesh(new THREE.TorusGeometry(.2,.018,6,18),glowT);circ.rotation.x=Math.PI/2-.15;circ.position.y=2.34;b.add(circ);
     const arms=[1,-1].map(s=>{const a=new THREE.Group();a.position.set(.25*s,1.86,0);const m=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.5,3,6),robe);m.position.y=-.3;a.add(m);a.rotation.z=.12*s;b.add(a);return a;});
     if(R&&R.id==='yuzbasi'){const sp=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.6,5),goldM);sp.position.set(0,-.3,.08);arms[0].add(sp);const tp=new THREE.Mesh(new THREE.ConeGeometry(.06,.3,4),glowT);tp.position.set(0,1.1,.08);arms[0].add(tp);}
+    else if(R&&R.id==='ozan'){const lute=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),woodM);lute.scale.set(1,1.25,.45);lute.position.set(-.05,1.45,.26);b.add(lute);
+      const nk=new THREE.Mesh(new THREE.BoxGeometry(.05,.5,.04),woodM);nk.position.set(.12,1.75,.26);nk.rotation.z=-.6;b.add(nk);
+      const hat=new THREE.Mesh(new THREE.ConeGeometry(.24,.32,12),M('#203a6a',{roughness:.6}));hat.position.y=2.5;hat.rotation.z=.15;b.add(hat);
+      const fe=new THREE.Mesh(new THREE.ConeGeometry(.03,.5,4),M('#ffd27a',{emissive:'#ffb547',emissiveIntensity:.8}));fe.position.set(-.12,2.7,-.05);fe.rotation.z=.5;b.add(fe);}
     else if(R&&R.id==='muhtar'){const cr=new THREE.Mesh(new THREE.TorusGeometry(.22,.03,6,18),goldM);cr.rotation.x=Math.PI/2-.15;cr.position.y=2.4;b.add(cr);}
     if(i%4===1&&!R){const staff=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,2.3,5),woodM);staff.position.set(0,-.4,.08);arms[0].add(staff);const o=new THREE.Sprite(addGlow('#5ffff0',.9));o.scale.set(.6,.6,1);o.position.set(0,.75,.08);arms[0].add(o);}
     const sc=.92+Math.random()*.16;g.scale.setScalar(sc);scene.add(g);
@@ -473,6 +545,103 @@ const ROLES=[
     document.body.appendChild(elves[i].bub);document.body.appendChild(elves[i].nm);
   }
 }
+// Ozan Mirel's travelling tent: dressed in this month's event colours
+{const g=new THREE.Group(),x=4.2,z=-11.2,ec=EVT.col;
+  const cloth=M(ec,{emissive:EVT.em,emissiveIntensity:.35,roughness:.8,side:THREE.DoubleSide});
+  const tent=new THREE.Mesh(new THREE.ConeGeometry(2,2.8,8,1,true),cloth);tent.position.y=1.4;g.add(tent);
+  const stripe=new THREE.Mesh(new THREE.ConeGeometry(2.02,.5,8,1,true),M('#fff6e0',{side:THREE.DoubleSide,roughness:.8}));stripe.position.y=.6;g.add(stripe);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.4,6),woodM);pole.position.y=3.3;g.add(pole);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(.9,.5),M(EVT.ic,{emissive:ec,emissiveIntensity:.6,side:THREE.DoubleSide}));flag.position.set(.45,3.75,0);g.add(flag);g.userData.flag=flag;
+  for(let k=0;k<6;k++){const a=k/6*6.283,l=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),B(EVT.ic));l.position.set(Math.cos(a)*2.3,1.9+Math.sin(k)*.1,Math.sin(a)*2.3);g.add(l);
+    const st2=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1.9,4),woodM);st2.position.set(Math.cos(a)*2.3,.95,Math.sin(a)*2.3);g.add(st2);}
+  const gl=new THREE.Sprite(addGlow(ec,.5));gl.scale.set(6,6,1);gl.position.y=1.6;g.add(gl);
+  g.position.set(x,hgt(x,z),z);scene.add(g);colliders.push({x,z,r:2.1});var evTent=g;}
+// ---------- the wild island: waterfalls off the rim, stone arches, rock spires, old Warden ruins, grass and ferns ----------
+const falls=[],rockM=M('#6e6890',{roughness:.95,flatShading:true,emissive:'#140c30',emissiveIntensity:.5}),mossM=M('#2f8f6a',{roughness:.9,flatShading:true,emissive:'#0a3a28',emissiveIntensity:.4});
+const waterTex=canvasTex(64,256,(g,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x+=4){const v=.55+.45*Math.sin(x*.4+Math.sin(y*.05)*2)*Math.sin(y*.11+x*.2);g.fillStyle=`rgba(${190+v*60|0},${240+v*15|0},255,${.35+v*.5})`;g.fillRect(x,y,4,1);}},1,2);
+const waterM=new THREE.MeshBasicMaterial({map:waterTex,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,color:'#bff8ff'});
+const nearGateA=a=>[0,1,2,3].some(k=>Math.abs(Math.atan2(Math.sin(a-k*Math.PI/2),Math.cos(a-k*Math.PI/2)))<.2);
+for(const [a,len] of [[-.55,18],[2.05,10],[4.15,12]]){ // a stream that runs to the rim, then falls into the sky
+  const r1=RI-.5,x1=Math.cos(a)*r1,z1=Math.sin(a)*r1,r0=r1-len,x0=Math.cos(a)*r0,z0=Math.sin(a)*r0;
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(1.6,len),waterM);st.rotation.set(-Math.PI/2,0,-a+Math.PI/2);st.position.set((x0+x1)/2,Math.max(hgt((x0+x1)/2,(z0+z1)/2),PONDY)+.12,(z0+z1)/2);scene.add(st);
+  const fall=new THREE.Mesh(new THREE.PlaneGeometry(2.2,38,1,8),waterM);fall.position.set(Math.cos(a)*(RI+.6),hgt(x1,z1)-19,Math.sin(a)*(RI+.6));fall.rotation.y=-a+Math.PI/2;scene.add(fall);
+  const mist=new THREE.Sprite(addGlow('#dffcff',.5));mist.scale.set(6,4,1);mist.position.set(Math.cos(a)*(RI+.8),hgt(x1,z1)-1,Math.sin(a)*(RI+.8));scene.add(mist);
+  for(const s of [-1.3,1.3]){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(.9,0),rockM),bx=x1+Math.cos(a+Math.PI/2)*s*1.6-Math.cos(a)*1.5,bz=z1+Math.sin(a+Math.PI/2)*s*1.6-Math.sin(a)*1.5;b.position.set(bx,hgt(bx,bz)+.3,bz);b.scale.set(1,.7,1.2);scene.add(b);}
+  falls.push({mist});}
+function arch(x,z,rot,s=1){const g=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,.85,7,14,Math.PI),rockM);ring.position.y=1.2;g.add(ring);
+  for(const sx of [-3.2,3.2]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.1,2.4,7),rockM);leg.position.set(sx,1.2,0);g.add(leg);
+    const moss=new THREE.Mesh(new THREE.SphereGeometry(.7,7,5,0,6.283,0,1.2),mossM);moss.position.set(sx*.4,4.2,0);moss.scale.set(1.4,.5,1);g.add(moss);}
+  for(let k=0;k<4;k++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.3,0),B(k%2?'#5ffff0':'#c9a2ff'));c.position.set(-3+k*2,.25,(k%2?.9:-.9));c.scale.y=2.2;g.add(c);}
+  g.position.set(x,hgt(x,z)-.2,z);g.rotation.y=rot;g.scale.setScalar(s);scene.add(g);
+  for(const sx of [-3.2,3.2])colliders.push({x:x+Math.cos(rot)*sx*s,z:z-Math.sin(rot)*sx*s,r:1.1*s});}
+arch(Math.cos(1.15)*44,Math.sin(1.15)*44,1.15,1.1);arch(Math.cos(3.55)*41,Math.sin(3.55)*41,3.55+.4,1);arch(Math.cos(4.75)*48,Math.sin(4.75)*48,4.75,1.25);
+{ // rock spires and boulders, kept off the gate roads and the pond
+  let n=0;for(let k=0;k<80&&n<16;k++){const a=rnd()*6.283,r=WALL+12+rnd()*(RI-WALL-18),x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(nearGateA(a)||Math.hypot(x-POND.x,z-POND.z)<POND.r+4||Math.hypot(x-PORTAL.x,z-PORTAL.z)<8)continue;n++;
+    const g=new THREE.Group(),h=2.5+rnd()*4;
+    for(let j=0;j<3;j++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.9-j*.2,h*(1-j*.25),6),rockM);sp.position.set((rnd()-.5)*1.4,h*(1-j*.25)/2,(rnd()-.5)*1.4);sp.rotation.z=(rnd()-.5)*.25;g.add(sp);}
+    const bo=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),rockM);bo.position.set(1.2,.4,.6);g.add(bo);
+    if(n%2){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.35,0),B('#9ff7ff'));c.position.set(-.9,.4,.9);c.scale.y=2.4;g.add(c);}
+    g.position.set(x,hgt(x,z)-.1,z);g.rotation.y=rnd()*6;scene.add(g);colliders.push({x,z,r:1.4});}
+}
+// old Warden ruins: a broken ring of columns around an altar
+const RUIN={x:Math.cos(2.62)*40,z:Math.sin(2.62)*40};
+{const g=new THREE.Group(),ruinM=stoneM;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(6,6.4,.4,24),ruinM);base.position.y=.2;g.add(base);
+  for(let k=0;k<8;k++){const a=k/8*6.283,h=[4.2,1.4,3.6,.9,4.2,2.5,0,3.1][k];if(!h)continue;
+    const c=new THREE.Mesh(new THREE.CylinderGeometry(.45,.5,h,10),ruinM);c.position.set(Math.cos(a)*5,h/2+.4,Math.sin(a)*5);g.add(c);
+    if(h>4){const cap=new THREE.Mesh(new THREE.BoxGeometry(1.3,.35,1.3),ruinM);cap.position.set(Math.cos(a)*5,h+.55,Math.sin(a)*5);g.add(cap);}
+    colliders.push({x:RUIN.x+Math.cos(a)*5,z:RUIN.z+Math.sin(a)*5,r:.7});}
+  const fallen=new THREE.Mesh(new THREE.CylinderGeometry(.45,.5,4,10),ruinM);fallen.rotation.z=Math.PI/2;fallen.rotation.y=.6;fallen.position.set(Math.cos(6*6.283/8)*6.5,.85,Math.sin(6*6.283/8)*6.5);g.add(fallen);
+  const altar=new THREE.Mesh(new THREE.CylinderGeometry(1,1.3,1.1,8),ruinM);altar.position.y=.95;g.add(altar);
+  const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.35,1),B('#ffe9a0'));orb.position.y=1.9;g.add(orb);const og=new THREE.Sprite(addGlow('#ffcf7a',.7));og.scale.set(3,3,1);og.position.y=1.9;g.add(og);
+  for(let k=0;k<10;k++){const s=new THREE.Mesh(new THREE.DodecahedronGeometry(.25+rnd()*.3,0),ruinM);const a=rnd()*6.283,r=2+rnd()*5;s.position.set(Math.cos(a)*r,.45,Math.sin(a)*r);g.add(s);}
+  g.position.set(RUIN.x,hgt(RUIN.x,RUIN.z)-.1,RUIN.z);scene.add(g);colliders.push({x:RUIN.x,z:RUIN.z,r:1.4});}
+// Warden Stones: 6 lore tablets across the island; each tells part of the old story (read once for a small gift)
+const TABS=[
+ 'İlk Muhafızlar adaya bir yıldız gemisiyle geldi. Işık Ağacı\'nı onlar dikti ve kökleri adanın taşına kadar indi.',
+ 'Çürüme bir kötülük değildir, bir hastalıktır. Dokunduğu her şeyi unutkan yapar: renklerini, şarkılarını, kendilerini.',
+ 'Muhafız ile Yıldız Parsı arasındaki bağ sözle kurulmaz. Pars, kalbi korkmayan birinin yanında durur.',
+ 'Adalar yörüngelerinde dans eder. Her ada komşusunu görür ama hiçbir Muhafız komşusunun evini yıkmaz.',
+ 'Gök yaratıkları Çürüme\'ye en çok yakalananlardır, çünkü en yükseğe uçarlar. Onları yenmek, onları kurtarmaktır.',
+ 'Son Muhafız şöyle yazdı: Bir gün yeni bir Muhafız gelecek. Işık onunla geri dönecek. Bu taşı okuyan sensin.'];
+const tabs=[];
+{const runeM=B('#5ffff0');
+  const spots=[[RUIN.x+2.6,RUIN.z+2.6],[Math.cos(.7)*33,Math.sin(.7)*33],[Math.cos(1.9)*50,Math.sin(1.9)*50],[Math.cos(3.1)*30,Math.sin(3.1)*30],[Math.cos(4.4)*36,Math.sin(4.4)*36],[Math.cos(5.3)*51,Math.sin(5.3)*51]];
+  spots.forEach(([x,z],i)=>{const g=new THREE.Group();
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.9,.35),stoneM);slab.position.y=1.05;g.add(slab);
+    const top=new THREE.Mesh(new THREE.CylinderGeometry(.65,.65,.35,12,1,false,0,Math.PI),stoneM);top.rotation.set(Math.PI/2,0,Math.PI/2);top.position.y=2;g.add(top);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(1.8,.3,.9),stoneM);base.position.y=.15;g.add(base);
+    for(let k=0;k<4;k++){const r=new THREE.Mesh(new THREE.BoxGeometry(.7-k*.1,.06,.02),runeM);r.position.set(0,1.55-k*.28,.19);g.add(r);}
+    const gl=new THREE.Sprite(addGlow('#5ffff0',.4));gl.scale.set(2.4,2.4,1);gl.position.y=1.3;g.add(gl);
+    g.position.set(x,hgt(x,z)-.05,z);g.rotation.y=Math.atan2(-x,-z);scene.add(g);colliders.push({x,z,r:.8});tabs.push({x,z,g,gl,i});});}
+const nearTab=()=>tabs.find(t=>Math.hypot(t.x-pN.x,t.z-pN.z)<2.6);
+function readTab(t){const first=!st.tabs.includes(t.i);if(first){st.tabs.push(t.i);give({oz:60,cry:1});ev('tablet');updHud();save();}
+  sfx('story');dlg('Muhafız Taşı '+(t.i+1)+'/6','Eski Muhafızların yazısı · okunan: '+st.tabs.length+'/6',`<p class="say" style="font-size:16px;line-height:1.5">${TABS[t.i]}</p>${first?'<p class="say">İlk okuyuş hediyesi: +60 Öz + 1 Kristal</p>':''}<button class="sb" data-a="ok">Devam</button>`,()=>$('dlg').style.display='none');}
+{ // grass tufts and ferns, instanced so thousands cost little
+  const N=1400,bl=new THREE.ConeGeometry(.05,.55,3).translate(0,.27,0),grass=new THREE.InstancedMesh(bl,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.9,emissive:'#0a2a20',emissiveIntensity:.4}),N);
+  const pal=['#3fc89a','#2fa080','#7a5ad0','#5fd0b0','#9a7ae0'].map(c=>new THREE.Color(c)),p=new V(),s=new V(),q=new THREE.Quaternion(),e=new THREE.Euler();let i=0;
+  for(let k=0;k<N*3&&i<N;k++){const a=rnd()*6.283,r=WALL+2.5+rnd()*(RI-WALL-5),x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(Math.hypot(x-POND.x,z-POND.z)<POND.r+.8||(nearGateA(a)&&r<WALL+14&&rnd()<.85))continue;
+    const k2=.7+rnd()*.9;p.set(x,hgt(x,z)-.03,z);e.set((rnd()-.5)*.5,rnd()*6,(rnd()-.5)*.5);q.setFromEuler(e);grass.setMatrixAt(i,tmpM.compose(p,q,s.set(k2,k2*(.8+rnd()*.8),k2)));
+    grass.setColorAt(i,pal[Math.floor(rnd()*5)].clone().multiplyScalar(.75+rnd()*.4));i++;}
+  grass.count=i;scene.add(grass);
+  const F=160,leaf=new THREE.ConeGeometry(.16,1.1,4).scale(1,1,.25).translate(0,.55,0),ferns=new THREE.InstancedMesh(leaf,M('#2fb08a',{flatShading:true,emissive:'#0a3a2a',emissiveIntensity:.5,side:THREE.DoubleSide}),F*5);let j=0;
+  for(let k=0;k<F;k++){const a=rnd()*6.283,r=WALL+4+rnd()*(RI-WALL-8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+1||nearGateA(a))continue;
+    for(let l=0;l<5;l++){p.set(x,hgt(x,z)-.05,z);e.set(.75,l/5*6.283+rnd()*.3,0,'YXZ');q.setFromEuler(e);const k2=.8+rnd()*.5;ferns.setMatrixAt(j++,tmpM.compose(p,q,s.set(k2,k2,k2)));}}
+  ferns.count=j;scene.add(ferns);
+}
+// city dressing: banners on the wall towers and lanterns along the two main streets
+{const banC=['#7b52c8','#1f9e8c','#c08a3a','#d0507a'];
+  for(let k=0;k<8;k++){const a=k/8*6.283+Math.PI/8,x=Math.cos(a)*(WALL+1.25),z=Math.sin(a)*(WALL+1.25);
+    const ban=new THREE.Mesh(new THREE.PlaneGeometry(.9,2.2),M(banC[k%4],{emissive:banC[k%4],emissiveIntensity:.3,side:THREE.DoubleSide,roughness:.8}));ban.position.set(x,3.6,z);ban.rotation.y=-a+Math.PI/2;scene.add(ban);
+    const em=new THREE.Mesh(new THREE.CircleGeometry(.24,12),goldM);em.position.set(Math.cos(a)*(WALL+1.27),4,Math.sin(a)*(WALL+1.27));em.rotation.y=-a+Math.PI/2;scene.add(em);}
+  const lampM=B('#ffd27a');
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const d of [7,12,16])for(const s of [-1.9,1.9]){const x=dx*d+(dz?s:0),z=dz*d+(dx?s:0);
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,2.2,6),woodM);pole.position.set(x,1.1,z);scene.add(pole);
+    const l=new THREE.Mesh(new THREE.OctahedronGeometry(.16,0),lampM);l.position.set(x,2.3,z);scene.add(l);const lg=new THREE.Sprite(addGlow('#ffcf7a',.55));lg.scale.set(1.3,1.3,1);lg.position.set(x,2.3,z);scene.add(lg);}
+}
 function elfTarget(){const a=Math.random()*6.283,r=3+Math.random()*(WALL-5);return new V(Math.cos(a)*r,0,Math.sin(a)*r);}
 
 // ---------- amber seeds (Öz) ----------
@@ -481,57 +650,168 @@ for(let i=0;i<16;i++){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.Octah
   sp.scale.set(2,2,1);g.add(m,sp);scene.add(g);seeds.push({g,m,p:randWild(),ph:Math.random()*6});}
 
 // ---------- wild gene creatures ----------
-const TYPES=[{name:'Kristal Sürüngen',col:'#ffb547',em:'#a05a00'},{name:'Süzülen Medüz',col:'#b48cff',em:'#5a2ab0'},{name:'Yosun Böceği',col:'#3ff0d0',em:'#0b7a68'}];
-function eyes(body,y,z,x=.17,r=.1){for(const s of [x,-x]){const e=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),B('#ffffff'));e.position.set(s,y,z);body.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(r*.5,6,4),B('#120a2a'));p.position.set(s,y,z+r*.9);body.add(p);}}
+const TYPES=[{name:'Kristal Geyik',col:'#e8d6b0',em:'#6a4a20'},{name:'Gök Vatozu',col:'#6a8cff',em:'#2a3aa0'},{name:'Yosun Kaplumbağası',col:'#6a8a5a',em:'#1a3a20'},{name:'Işık Tilkisi',col:'#ff8a3a',em:'#a03a00'}];
+function eyes(body,y,z,x=.17,r=.1,col='#120a2a'){for(const s of [x,-x]){const e=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),B('#ffffff'));e.position.set(s,y,z);body.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(r*.55,8,6),B(col));p.position.set(s,y,z+r*.85);body.add(p);}}
+// fantastic but grounded wild animals: proportions of real ones, magical details (crystal antlers, glowing wings, moss gardens, flame tails)
 function mkCreature(t){
   const ty=TYPES[t],g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  const mat=M(ty.col,{emissive:ty.em,emissiveIntensity:.7,flatShading:true});const legs=[];
-  if(t===0){
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.55,10,8),mat);b.scale.set(1,.7,1.5);b.position.y=.55;body.add(b);
-    const h=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),mat);h.position.set(0,.8,.85);body.add(h);
-    const tail=new THREE.Mesh(new THREE.ConeGeometry(.25,1.2,6),mat);tail.rotation.x=-Math.PI/2-.2;tail.position.set(0,.5,-1.2);body.add(tail);
-    for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(.14,.6,4),B('#ffd890'));c.position.set(0,1.05,.3-k*.45);body.add(c);}
-    for(const [x,z] of [[.4,.45],[-.4,.45],[.4,-.45],[-.4,-.45]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.5,5),mat);l.position.set(x,.25,z);body.add(l);legs.push(l);}
-    eyes(body,.93,1.12);
-  }else if(t===1){
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.7,14,10,0,Math.PI*2,0,Math.PI*.55),M(ty.col,{emissive:ty.em,emissiveIntensity:1.2,transparent:true,opacity:.85,side:THREE.DoubleSide}));
-    b.position.y=1.9;body.add(b);
-    for(let k=0;k<6;k++){const a=k/6*Math.PI*2,l=new THREE.Mesh(new THREE.CylinderGeometry(.04,.02,1.3,4),B('#d8c4ff'));l.position.set(Math.cos(a)*.4,1.3,Math.sin(a)*.4);body.add(l);legs.push(l);}
-    eyes(body,2.05,.58,.22);
-  }else{
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),mat);b.scale.set(1,.6,1.2);b.position.y=.5;body.add(b);
-    const shell=new THREE.Mesh(new THREE.SphereGeometry(.62,10,8,0,Math.PI*2,0,Math.PI/2),M('#155a52',{emissive:'#0b3a35',flatShading:true}));shell.scale.set(1,.7,1.25);shell.position.y=.55;body.add(shell);
-    for(const x of [.2,-.2]){const tip=new THREE.Mesh(new THREE.SphereGeometry(.09,6,4),B('#bfffee'));tip.position.set(x*1.4,1.2,.9);body.add(tip);}
-    for(let k=0;k<6;k++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.45,4),mat);l.position.set(k%2?.5:-.5,.2,.4-Math.floor(k/2)*.4);body.add(l);legs.push(l);}
-    eyes(body,.62,.7,.16,.09);
+  const mat=M(ty.col,{emissive:ty.em,emissiveIntensity:.35,roughness:.65});const legs=[];
+  const add=(m,x,y,z,p=body)=>{m.position.set(x,y,z);p.add(m);return m;};
+  if(t===0){ // crystal stag
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(.36,.9,6,12),mat),0,1.25,0).rotation.x=Math.PI/2;
+    const nk=add(new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,.7,10),mat),0,1.65,.55);nk.rotation.x=.7;
+    const hd=new THREE.Group();hd.position.set(0,2.0,.85);body.add(hd);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),mat),0,0,0,hd).scale.set(.85,.9,1.3);
+    add(new THREE.Mesh(new THREE.ConeGeometry(.11,.32,10),mat),0,-.06,.27,hd).rotation.x=Math.PI/2;
+    add(new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),B('#1a1020')),0,-.05,.43,hd);
+    for(const s of [1,-1]){add(new THREE.Mesh(new THREE.ConeGeometry(.05,.22,5),mat),.15*s,.12,-.05,hd).rotation.z=-.9*s;
+      const cr=M('#9ff7ff',{emissive:'#2ab8d0',emissiveIntensity:1.2,flatShading:true,transparent:true,opacity:.9});
+      for(let k=0;k<4;k++){const c=add(new THREE.Mesh(new THREE.OctahedronGeometry(.08+k*.015,0),cr),(.12+k*.09)*s,.25+k*.13,-.05-k*.04,hd);c.scale.y=2.4;c.rotation.z=-.5*s;}}
+    eyes(hd,.04,.17,.11,.045);
+    for(const [x,z] of [[.2,.45],[-.2,.45],[.2,-.45],[-.2,-.45]]){const l=new THREE.Group();l.position.set(x,1.05,z);body.add(l);add(new THREE.Mesh(new THREE.CylinderGeometry(.06,.04,1,6),mat),0,-.5,0,l);add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.06,.08,6),B('#2a1a10')),0,-1,0,l);legs.push(l);}
+    add(new THREE.Mesh(new THREE.ConeGeometry(.08,.22,6),M('#ffffff')),0,1.4,-.62).rotation.x=-2.2;
+    const gl=add(new THREE.Sprite(addGlow('#5ffff0',.45)),0,2.4,.8);gl.scale.set(1.4,1.4,1);
+  }else if(t===1){ // sky manta (flies)
+    const sm=M(ty.col,{emissive:ty.em,emissiveIntensity:.8,roughness:.4,side:THREE.DoubleSide});
+    add(new THREE.Mesh(new THREE.SphereGeometry(.45,14,10),sm),0,2,0).scale.set(1,.35,1.4);
+    for(const s of [1,-1]){const w=new THREE.Group();w.position.set(.3*s,2,0);body.add(w);
+      const sh=new THREE.Shape();sh.moveTo(0,-.5);sh.quadraticCurveTo(1.4*s,-.2,1.6*s,.3);sh.quadraticCurveTo(.8*s,.5,0,.6);sh.lineTo(0,-.5);
+      const wm=new THREE.Mesh(new THREE.ShapeGeometry(sh),sm);wm.rotation.x=-Math.PI/2;w.add(wm);
+      const st=new THREE.Mesh(new THREE.BoxGeometry(1.3,.02,.04),B('#c9e0ff'));st.position.set(.75*s,.02,0);w.add(st);legs.push(w);}
+    const tl=add(new THREE.Mesh(new THREE.CylinderGeometry(.04,.005,1.6,5),sm),0,2,-1.2);tl.rotation.x=Math.PI/2;
+    add(new THREE.Sprite(addGlow('#9ab8ff',.6)),0,2,-2).scale.set(.7,.7,1);
+    eyes(body,2.08,.55,.18,.07);
+  }else if(t===2){ // moss turtle with a tiny garden on its shell
+    add(new THREE.Mesh(new THREE.SphereGeometry(.7,16,10,0,Math.PI*2,0,Math.PI/2),M('#4a5a3a',{roughness:.9,flatShading:true})),0,.45,0).scale.set(1,.75,1.25);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.12,16),M('#8a7a5a',{roughness:.9})),0,.45,0).scale.set(1,1,1.25);
+    for(let k=0;k<7;k++){const a=k/7*6.283,r=.25+Math.random()*.3;add(new THREE.Mesh(new THREE.IcosahedronGeometry(.13+Math.random()*.1,0),M('#3a8a4a',{flatShading:true,emissive:'#0a3a10'})),Math.cos(a)*r,.9,Math.sin(a)*r*1.2);}
+    for(let k=0;k<3;k++){const a=k*2.1,m=new THREE.Group();m.position.set(Math.cos(a)*.35,.85,Math.sin(a)*.4);body.add(m);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.04,.25,5),M('#f0e6d0')),0,.12,0,m);add(new THREE.Mesh(new THREE.SphereGeometry(.11,10,6,0,6.283,0,Math.PI/2),B(k%2?'#5ffff0':'#ff9ae0')),0,.24,0,m);}
+    const hd=add(new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),mat),0,.5,.95);hd.scale.set(1,.85,1.2);
+    eyes(body,.6,1.12,.1,.05);
+    for(const [x,z] of [[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]]){const l=new THREE.Group();l.position.set(x,.35,z);body.add(l);add(new THREE.Mesh(new THREE.CapsuleGeometry(.11,.18,3,8),mat),0,-.15,0,l);legs.push(l);}
+  }else{ // light fox with a flame tail
+    add(new THREE.Mesh(new THREE.CapsuleGeometry(.22,.55,6,12),mat),0,.62,0).rotation.x=Math.PI/2;
+    const hd=new THREE.Group();hd.position.set(0,.85,.5);body.add(hd);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),mat),0,0,0,hd);
+    add(new THREE.Mesh(new THREE.ConeGeometry(.1,.26,8),M('#fff0e0')),0,-.04,.22,hd).rotation.x=Math.PI/2;
+    for(const s of [1,-1])add(new THREE.Mesh(new THREE.ConeGeometry(.07,.22,4),mat),.1*s,.18,-.02,hd).rotation.z=-.25*s;
+    eyes(hd,.03,.15,.07,.035,'#3a1a00');
+    for(const [x,z] of [[.12,.28],[-.12,.28],[.12,-.28],[-.12,-.28]]){const l=new THREE.Group();l.position.set(x,.5,z);body.add(l);add(new THREE.Mesh(new THREE.CylinderGeometry(.04,.03,.48,6),mat),0,-.24,0,l);legs.push(l);}
+    for(let k=0;k<3;k++){const f=add(new THREE.Mesh(new THREE.ConeGeometry(.16-k*.04,.5,8),M(k?'#ffd27a':'#ff6a2a',{emissive:k?'#ffb547':'#ff4a00',emissiveIntensity:1.2,transparent:true,opacity:.85})),0,.8+k*.08,-.55-k*.12);f.rotation.x=-2.3;}
+    add(new THREE.Sprite(addGlow('#ffb547',.7)),0,.9,-.7).scale.set(1.2,1.2,1);
   }
   scene.add(g);
-  return {t,g,body,legs,p:randWild(),f:flat(new V(Math.random()-.5,0,Math.random()-.5)),spd:1+Math.random()*.6,ph:Math.random()*6,jump:0,cool:0};
+  return {t,g,body,legs,p:randWild(),f:flat(new V(Math.random()-.5,0,Math.random()-.5)),spd:t===3?1.8:1+Math.random()*.6,ph:Math.random()*6,jump:0,cool:0};
 }
-const crits=[];for(let i=0;i<9;i++)crits.push(mkCreature(i%3));
+const crits=[];for(let i=0;i<12;i++)crits.push(mkCreature(i%4));
+
 
 // ---------- Blight enemies ----------
 const blightMat=M('#1a0f24',{emissive:'#5a0a3a',emissiveIntensity:.8,roughness:.3,metalness:.4,flatShading:true});
-function mkBlight(boss){
+// Blight comes in shapes: the spiky seed, the fast Blight wolf, the slow stone golem, and the horned Blight Giant (boss)
+function hpBar(g,y,w=1.4){const hp=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ff5a7a',depthTest:false}));hp.scale.set(w,.12,1);hp.position.y=y;g.add(hp);return hp;}
+function mkBlight(boss,kind){
+  kind=kind||(boss?'dev':Math.random()<.35?'kurt':Math.random()<.3?'golem':'tohum');
   const g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),blightMat.clone());core.position.y=1;body.add(core);
-  const sp=M('#2a1030',{emissive:'#ff3a6a',emissiveIntensity:.35,flatShading:true});
-  for(let k=0;k<12;k++){const d=new V().randomDirection(),c=new THREE.Mesh(new THREE.ConeGeometry(.14,.7,4),sp);c.position.copy(d).multiplyScalar(.75).add(new V(0,1,0));c.quaternion.setFromUnitVectors(UP,d);body.add(c);}
-  for(const x of [.25,-.25]){const e=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),B('#ff9a3a'));e.position.set(x,1.15,.72);body.add(e);}
-  const aura=new THREE.Sprite(addGlow('#ff2a6a',.35));aura.scale.set(3.4,3.4,1);aura.position.y=1;body.add(aura);
-  const hp=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ff5a7a',depthTest:false}));hp.scale.set(1.4,.12,1);hp.position.y=2.3;g.add(hp);
-  if(boss)g.scale.setScalar(2.2);
+  const add=(m,x,y,z,p=body)=>{m.position.set(x,y,z);p.add(m);return m;};
+  const dark=M('#1a0f24',{emissive:'#3a0828',emissiveIntensity:.6,roughness:.45,metalness:.3,flatShading:true});
+  const sp=M('#2a1030',{emissive:'#ff3a6a',emissiveIntensity:.45,flatShading:true});
+  const eyeM=B('#ff9a3a');let core,legs=[],arms=[],hpY=2.3,spin=false,spd=1,dmg=1,hpK=1;
+  if(kind==='tohum'){spin=true;
+    core=add(new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),blightMat.clone()),0,1,0);
+    for(let k=0;k<12;k++){const d=new V().randomDirection(),c=new THREE.Mesh(new THREE.ConeGeometry(.14,.7,4),sp);c.position.copy(d).multiplyScalar(.75).add(new V(0,1,0));c.quaternion.setFromUnitVectors(UP,d);body.add(c);}
+    for(const x of [.25,-.25])add(new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),eyeM),x,1.15,.72);
+  }else if(kind==='kurt'){spd=1.45;dmg=.8;hpK=.7;hpY=1.9;
+    core=add(new THREE.Mesh(new THREE.CapsuleGeometry(.3,.8,4,10),blightMat.clone()),0,.85,0);core.rotation.x=Math.PI/2;
+    const hd=new THREE.Group();hd.position.set(0,1.05,.65);body.add(hd);
+    add(new THREE.Mesh(new THREE.ConeGeometry(.22,.6,6),dark),0,-.05,.2,hd).rotation.x=Math.PI/2;
+    add(new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),dark),0,0,-.05,hd);
+    for(const s of [1,-1]){add(new THREE.Mesh(new THREE.ConeGeometry(.07,.28,4),dark),.13*s,.22,-.08,hd);add(new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),eyeM),.1*s,.08,.15,hd);
+      for(let k=0;k<2;k++)add(new THREE.Mesh(new THREE.ConeGeometry(.025,.12,4),B('#f0e0ff')),.06*s,-.16,.32-k*.08,hd).rotation.x=Math.PI;}
+    for(let k=0;k<5;k++)add(new THREE.Mesh(new THREE.ConeGeometry(.07,.4,4),sp),0,1.2-k*.02,.35-k*.2).rotation.x=-.5;
+    for(const [x,z] of [[.18,.38],[-.18,.38],[.18,-.38],[-.18,-.38]]){const l=new THREE.Group();l.position.set(x,.75,z);body.add(l);add(new THREE.Mesh(new THREE.CylinderGeometry(.07,.04,.75,6),dark),0,-.37,0,l);legs.push(l);}
+    const tl=add(new THREE.Mesh(new THREE.ConeGeometry(.1,.7,6),sp),0,.95,-.75);tl.rotation.x=-2.2;
+  }else if(kind==='golem'){spd=.65;dmg=1.4;hpK=2.2;hpY=3.2;
+    const rock=M('#3a3048',{emissive:'#2a0a20',emissiveIntensity:.5,roughness:.95,flatShading:true});
+    core=add(new THREE.Mesh(new THREE.DodecahedronGeometry(.7,0),blightMat.clone()),0,1.55,0);core.scale.set(1.15,1,.9);
+    add(new THREE.Mesh(new THREE.DodecahedronGeometry(.38,0),rock),0,2.45,.1);
+    for(const s of [1,-1])add(new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),eyeM),.13*s,2.5,.42);
+    for(const s of [1,-1]){const a=new THREE.Group();a.position.set(.85*s,2.0,0);body.add(a);add(new THREE.Mesh(new THREE.DodecahedronGeometry(.3,0),rock),0,-.3,0,a);add(new THREE.Mesh(new THREE.DodecahedronGeometry(.36,0),rock),0,-.9,.1,a);arms.push(a);
+      const l=new THREE.Group();l.position.set(.35*s,.95,0);body.add(l);add(new THREE.Mesh(new THREE.DodecahedronGeometry(.32,0),rock),0,-.45,0,l);legs.push(l);}
+    for(let k=0;k<5;k++){const c=add(new THREE.Mesh(new THREE.ConeGeometry(.1,.5,4),sp),(Math.random()-.5)*.8,1.9+Math.random()*.4,-.4);c.rotation.x=-.6;}
+  }else{ // dev: the horned Blight Giant
+    hpY=4.4;const plate=M('#24142e',{emissive:'#4a0a30',emissiveIntensity:.6,metalness:.5,roughness:.35,flatShading:true});
+    core=add(new THREE.Mesh(new THREE.SphereGeometry(.75,14,10),blightMat.clone()),0,2.3,0);core.scale.set(1.2,1.1,.85);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.55,.4,.6,10),plate),0,1.45,0);
+    const hd=add(new THREE.Group(),0,3.35,.1);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),plate),0,0,0,hd).scale.set(1,1.05,1.1);
+    for(const s of [1,-1]){const h=add(new THREE.Mesh(new THREE.ConeGeometry(.12,.9,6),M('#e8d8ff',{emissive:'#5a3a80',emissiveIntensity:.4})),.32*s,.35,-.05,hd);h.rotation.set(-.4,0,-.7*s);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),B('#ffb03a')),.14*s,.05,.33,hd);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),plate),.85*s,2.75,0).scale.set(1,.8,1);
+      const a=new THREE.Group();a.position.set(.95*s,2.6,0);body.add(a);add(new THREE.Mesh(new THREE.CapsuleGeometry(.2,.7,4,8),plate),0,-.55,0,a);
+      add(new THREE.Mesh(new THREE.SphereGeometry(.28,8,6),M('#3a1a40',{emissive:'#ff3a6a',emissiveIntensity:.5,flatShading:true})),0,-1.15,.05,a);arms.push(a);
+      const l=new THREE.Group();l.position.set(.32*s,1.25,0);body.add(l);add(new THREE.Mesh(new THREE.CapsuleGeometry(.2,.75,4,8),plate),0,-.6,0,l);legs.push(l);}
+    for(let k=0;k<7;k++){const c=add(new THREE.Mesh(new THREE.ConeGeometry(.13,.7,5),sp),(Math.random()-.5)*.9,2.4+Math.random()*.6,-.55);c.rotation.x=-.7;}
+  }
+  const aura=add(new THREE.Sprite(addGlow('#ff2a6a',.3)),0,kind==='dev'?2.4:1,0);aura.scale.setScalar(kind==='dev'?4.5:3.2);
+  const hp=hpBar(g,hpY);if(boss)g.scale.setScalar(1.6);
   scene.add(g);
-  return {g,body,core,hpS:hp,p:randWild(),f:new V(0,0,1),hp:40,max:40,cool:0,flash:0,ph:Math.random()*6,dead:0,boss:!!boss,wave:false};
+  return {g,body,core,hpS:hp,legs,arms,kind,spin,spd,dmg,hpK,p:randWild(),f:new V(0,0,1),hp:40,max:40,cool:0,flash:0,ph:Math.random()*6,dead:0,boss:!!boss,wave:false};
+}
+// monthly event bosses: big fantastic creatures with their own shapes
+function mkMonster(kind,col,em){
+  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  const add=(m,x,y,z,p=body)=>{m.position.set(x,y,z);p.add(m);return m;};
+  const skin=M(col,{emissive:em,emissiveIntensity:.55,roughness:.45,metalness:.2,flatShading:kind==='titan'});
+  const glow=B('#ffffff');let core,legs=[],arms=[],fly=0,hpY=5,wings=[];
+  if(kind==='titan'){ // ice titan: crystal colossus
+    core=add(new THREE.Mesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:col,emissive:em,emissiveIntensity:.9,flatShading:true,transparent:true,opacity:.9})),0,2.6,0);core.scale.set(1.2,1.4,.9);
+    add(new THREE.Mesh(new THREE.DodecahedronGeometry(.5,0),skin),0,4.1,.1);
+    for(const s of [1,-1]){add(new THREE.Mesh(new THREE.SphereGeometry(.09,6,4),glow),.18*s,4.15,.48);
+      const a=new THREE.Group();a.position.set(1.25*s,3.4,0);body.add(a);add(new THREE.Mesh(new THREE.OctahedronGeometry(.45,0),skin),0,-.5,0,a).scale.y=1.8;add(new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),skin),0,-1.4,.1,a);arms.push(a);
+      const l=new THREE.Group();l.position.set(.5*s,1.5,0);body.add(l);add(new THREE.Mesh(new THREE.OctahedronGeometry(.45,0),skin),0,-.75,0,l).scale.y=1.9;legs.push(l);
+      for(let k=0;k<3;k++){const c=add(new THREE.Mesh(new THREE.OctahedronGeometry(.18,0),new THREE.MeshBasicMaterial({color:'#dffcff'})),.9*s,3.9+k*.3,-.2-k*.15);c.scale.y=3;c.rotation.z=-.4*s;}}
+  }else if(kind==='yilan'){ // sky serpent: long floating body with fins
+    fly=3.5;hpY=3;core=add(new THREE.Mesh(new THREE.SphereGeometry(.6,14,10),skin),0,1.2,1.2);core.scale.set(1,.85,1.3);
+    for(const s of [1,-1]){add(new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),glow),.3*s,1.4,1.85);add(new THREE.Mesh(new THREE.ConeGeometry(.08,.8,5),M('#ffe9a0',{emissive:'#a08000'})),.35*s,1.7,.9).rotation.x=-1.9;}
+    for(let k=0;k<9;k++){const seg=new THREE.Group();seg.position.set(0,1.2,.4-k*.65);body.add(seg);add(new THREE.Mesh(new THREE.SphereGeometry(.52-k*.04,12,8),skin),0,0,0,seg);
+      const fin=add(new THREE.Mesh(new THREE.ConeGeometry(.12,.6-k*.04,4),M('#ffffff',{emissive:col,emissiveIntensity:.8,transparent:true,opacity:.8})),0,.45,0,seg);fin.rotation.x=-.4;legs.push(seg);}
+  }else if(kind==='anka'){ // phoenix of fire
+    fly=4;hpY=3.5;core=add(new THREE.Mesh(new THREE.SphereGeometry(.6,14,10),skin),0,1.3,0);core.scale.set(.9,.9,1.4);
+    const hd=add(new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),skin),0,1.75,.8);add(new THREE.Mesh(new THREE.ConeGeometry(.1,.4,6),M('#ffd27a',{emissive:'#a06000'})),0,1.7,1.2).rotation.x=Math.PI/2;
+    for(const s of [1,-1])add(new THREE.Mesh(new THREE.SphereGeometry(.06,6,4),glow),.15*s,1.82,1.05);
+    for(let k=0;k<4;k++)add(new THREE.Mesh(new THREE.ConeGeometry(.06,.5,4),M('#ffe9a0',{emissive:'#ffb547',emissiveIntensity:1})),(k-1.5)*.1,2.15,.7).rotation.x=-.4;
+    for(const s of [1,-1]){const w=new THREE.Group();w.position.set(.4*s,1.45,0);body.add(w);
+      for(let k=0;k<6;k++){const f=add(new THREE.Mesh(new THREE.ConeGeometry(.18,1.6-k*.12,4),M(k%2?'#ffd27a':col,{emissive:k%2?'#ffb547':em,emissiveIntensity:1.1,transparent:true,opacity:.9})),(.4+k*.32)*s,0,-.1-k*.08,w);f.rotation.z=-Math.PI/2*s;f.rotation.x=-.2;}wings.push(w);}
+    for(let k=0;k<5;k++){const t=add(new THREE.Mesh(new THREE.ConeGeometry(.12,1.6,4),M('#ffd27a',{emissive:'#ff6a00',emissiveIntensity:1.2,transparent:true,opacity:.85})),(k-2)*.15,1.2,-1.3);t.rotation.x=-1.9-(k%2)*.2;}
+    add(new THREE.Sprite(addGlow('#ff8a3a',.7)),0,1.3,0).scale.set(5,5,1);
+  }else{ // ejder: storm dragon
+    fly=3;hpY=4.2;core=add(new THREE.Mesh(new THREE.CapsuleGeometry(.6,1.6,6,12),skin),0,1.8,0);core.rotation.x=Math.PI/2;
+    const nk=add(new THREE.Mesh(new THREE.CylinderGeometry(.28,.45,1.3,10),skin),0,2.5,1.25);nk.rotation.x=.9;
+    const hd=new THREE.Group();hd.position.set(0,3.05,1.85);body.add(hd);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),skin),0,0,0,hd).scale.set(.9,.8,1.3);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.6),skin),0,-.12,.5,hd);
+    for(const s of [1,-1]){add(new THREE.Mesh(new THREE.ConeGeometry(.07,.7,5),M('#e8e0ff',{emissive:'#6a5aa0'})),.2*s,.35,-.25,hd).rotation.x=-1.1;add(new THREE.Mesh(new THREE.SphereGeometry(.06,6,4),B('#9ff7ff')),.2*s,.08,.3,hd);
+      const w=new THREE.Group();w.position.set(.5*s,2.25,.2);body.add(w);
+      const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(2.6*s,.9);sh.lineTo(2.2*s,-.4);sh.lineTo(1.5*s,-.9);sh.lineTo(.8*s,-.7);sh.lineTo(0,-.6);sh.lineTo(0,0);
+      const wm=new THREE.Mesh(new THREE.ShapeGeometry(sh),M(col,{emissive:em,emissiveIntensity:.5,side:THREE.DoubleSide,transparent:true,opacity:.85}));wm.rotation.x=-Math.PI/2+.2;w.add(wm);
+      const bone=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.7,5),skin);bone.rotation.z=Math.PI/2-.33*s;bone.position.set(1.3*s,0,-.4);w.add(bone);wings.push(w);
+      for(const z of [.7,-.7]){const l=new THREE.Group();l.position.set(.45*s,1.5,z);body.add(l);add(new THREE.Mesh(new THREE.CapsuleGeometry(.14,.7,4,8),skin),0,-.5,0,l);legs.push(l);}}
+    for(let k=0;k<8;k++){const t=add(new THREE.Mesh(new THREE.SphereGeometry(.34-k*.035,10,8),skin),0,1.8+k*.02,-1.3-k*.4);add(new THREE.Mesh(new THREE.ConeGeometry(.08,.35,4),B('#9ff7ff')),0,.3,0,t);}
+    add(new THREE.Sprite(addGlow('#9ff7ff',.4)),0,2,0).scale.set(6,6,1);
+  }
+  const hp=hpBar(g,hpY+fly,2.4);scene.add(g);g.scale.setScalar(1.35);
+  return {g,body,core,hpS:hp,legs,arms,wings,kind,fly,spin:false,spd:.9,dmg:1.6,hpK:1,p:randWild(),f:new V(0,0,1),hp:40,max:40,cool:0,flash:0,ph:Math.random()*6,dead:0,boss:true,wave:true,monster:true};
 }
 const blights=[];for(let i=0;i<8;i++)blights.push(mkBlight());
-function respawnBlight(b){b.p.copy(randWild());for(let k=0;k<20&&b.p.distanceTo(pN)<16;k++)b.p.copy(randWild());b.max=60+Math.round(st.slv*3);b.hp=b.max;b.dead=0;b.g.visible=true;}
+function respawnBlight(b){b.p.copy(randWild());for(let k=0;k<20&&b.p.distanceTo(pN)<16;k++)b.p.copy(randWild());b.max=Math.round((60+st.slv*3)*(b.hpK||1));b.hp=b.max;b.dead=0;b.g.visible=true;}
 
 // ---------- the Warden (armoured commander, jointed limbs) ----------
 const warden=new THREE.Group(),wBody=new THREE.Group();warden.add(wBody);
 const W={};
 {
-  const armor=M('#8a96c8',{metalness:.55,roughness:.32,emissive:'#1c2448',emissiveIntensity:.55});
+  const armor=M('#8a96c8',{metalness:.55,roughness:.32,emissive:'#1c2448',emissiveIntensity:.55});W.armorM=armor;
   const plate=M('#c9d2f2',{metalness:.7,roughness:.25,emissive:'#2a3060',emissiveIntensity:.35});
   const dark=M('#22263e',{metalness:.4,roughness:.5});
   const gold=M('#ffcf7a',{metalness:.9,roughness:.22,emissive:'#7a4a00',emissiveIntensity:.5});
@@ -604,7 +884,7 @@ scene.add(warden);
 const pars=new THREE.Group(),pBody=new THREE.Group();pars.add(pBody);
 const P={};
 {
-  const hide=M('#3d3a8c',{metalness:.45,roughness:.35,emissive:'#1a1660',emissiveIntensity:.7});
+  const hide=M('#3d3a8c',{metalness:.45,roughness:.35,emissive:'#1a1660',emissiveIntensity:.7});P.hideM=hide;
   const gold=M('#ffcf7a',{metalness:.9,roughness:.25,emissive:'#7a4a00',emissiveIntensity:.5});
   const gT=B('#5ffff0'),gV=B('#c9a2ff');
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.7,6,14),hide);body.rotation.x=Math.PI/2;body.position.y=1.45;body.scale.set(1,1,.9);pBody.add(body);
@@ -666,7 +946,7 @@ const WKEY='otherwise-wallet',IKEY='otherwise-island';
 const wallet={oz:1850,samples:16};
 try{const w=JSON.parse(localStorage.getItem(WKEY)||'null');if(w&&typeof w.oz==='number')Object.assign(wallet,{oz:w.oz|0,samples:w.samples|0});}catch(e){}
 const BLV0={hall:12,lab:10,hatch:11,market:9,mine:8,tree:12,wall:9,portal:7};
-const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0};
+const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0,wk:null,mq:null,evt:null,owned:[],armor:'std',parsSkin:'std',trail:'std',tabs:[]};
 const SET={mute:false,q:'auto'};try{Object.assign(SET,JSON.parse(localStorage.getItem('otherwise-settings')||'{}'));}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('otherwise-settings',JSON.stringify(SET));}catch(e){}};
 let hp=100,mounted=false,hurtCool=0,summoned=false;pars.visible=false;
@@ -681,7 +961,9 @@ const parsSpeed=()=>12+Math.min(8,st.plv*.15);
 function boot(){
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null');if(s){Object.assign(st,{slv:s.slv||st.slv,sxp:s.sxp|0,plv:s.plv||st.plv,waves:s.waves|0});
     for(const k of ['cry','alloy','qi','qp','rep','happy','days','mineAt','feedAt','treeAt','fishAt','clock','chSeen','arenaSeen','festAt'])if(typeof s[k]==='number')st[k]=s[k];
-    if(s.stats&&typeof s.stats==='object')st.stats=s.stats;if(Array.isArray(s.ach))st.ach=s.ach;if(s.dq&&Array.isArray(s.dq.list))st.dq=s.dq;if(typeof s.cape==='string'&&CAPES[s.cape])st.cape=s.cape;
+    if(s.stats&&typeof s.stats==='object')st.stats=s.stats;if(Array.isArray(s.ach))st.ach=s.ach;if(s.dq&&Array.isArray(s.dq.list))st.dq=s.dq;if(typeof s.cape==='string'&&(CAPES[s.cape]||cosDef('cape:'+s.cape)))st.cape=s.cape;
+    if(s.wk&&Array.isArray(s.wk.list))st.wk=s.wk;if(s.mq&&Array.isArray(s.mq.p))st.mq=s.mq;if(s.evt&&typeof s.evt.ep==='number')st.evt=s.evt;if(Array.isArray(s.owned))st.owned=s.owned;
+    for(const k of ['armor','parsSkin','trail'])if(typeof s[k]==='string')st[k]=s[k];if(Array.isArray(s.tabs))st.tabs=s.tabs.filter(i=>i>=0&&i<6);
     if(typeof s.day==='string')st.day=s.day;if(s.blv&&typeof s.blv==='object')for(const k in BLV0)if(typeof s.blv[k]==='number')st.blv[k]=s.blv[k];
     if(Array.isArray(s.pos))pN.fromArray(s.pos);}}catch(e){}
   buildings.forEach(b=>{if(st.blv[b.kind])b.lv=st.blv[b.kind];});
@@ -693,7 +975,7 @@ function boot(){
   updHud();updQuest();
 }
 function save(){
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
@@ -797,7 +1079,7 @@ function hurtBlight(b,dmg,crit,from,push){
     b.dead=b.wave?999:7;b.g.visible=false;burst(hp0,'#5ffff0',b.boss?120:50,b.boss?16:10);
     const nightK=isNight()?1.5:1,oz=Math.round((b.nest?150:b.boss?120:b.wave?15:10)*nightK),al=b.nest?4:b.boss?5:b.wave?2:(Math.random()<.5?1:0);
     wallet.oz+=oz;st.alloy+=al;if(b.nest)st.cry+=2;gainXp((b.boss||b.nest?300:6)+Math.round(b.max/8));
-    toast((b.nest?'Çürüme Yuvası yok edildi! +2 Kristal':b.boss?'Çürüme Devi arındırıldı!':'Çürüme arındırıldı!')+' +'+oz+' Öz'+(al?' · +'+al+' Biyo-alaşım':'')+(nightK>1?' (gece bonusu)':''));updHud();
+    if(b.evBoss||b.hunt)bigKill(b);else toast((b.nest?'Çürüme Yuvası yok edildi! +2 Kristal':b.boss?'Çürüme Devi arındırıldı!':'Çürüme arındırıldı!')+' +'+oz+' Öz'+(al?' · +'+al+' Biyo-alaşım':'')+(nightK>1?' (gece bonusu)':''));updHud();
     ev('purify');if(isNight())ev('nightkill');
     if(b.nest)ev('nest');
     if(b.nest){setTimeout(()=>{scene.remove(b.g);const i=blights.indexOf(b);if(i>=0)blights.splice(i,1);},100);nest=null;}
@@ -874,7 +1156,7 @@ function startWave(){
   const lv=st.waves,great=lv%3===2,n=8+Math.min(8,lv),bosses=great?2:1;
   const a0=Math.PI/2+(Math.random()-.5)*1.2;const list=[];
   for(let k=0;k<n+bosses;k++){const boss=k>=n,b=mkBlight(boss);const a=a0+(Math.random()-.5)*.8,r=RI-6-Math.random()*4;
-    b.p.set(Math.cos(a)*r,0,Math.sin(a)*r);b.max=boss?Math.round((900+st.slv*20)*(1+lv*.15)):Math.round((70+st.slv*3)*(1+lv*.08));b.hp=b.max;b.wave=true;b.boss=boss;blights.push(b);list.push(b);}
+    b.p.set(Math.cos(a)*r,0,Math.sin(a)*r);b.max=boss?Math.round((900+st.slv*20)*(1+lv*.15)):Math.round((70+st.slv*3)*(1+lv*.08)*b.hpK);b.hp=b.max;b.wave=true;b.boss=boss;blights.push(b);list.push(b);}
   wave={list,t:0,lv,great};$('wave').style.display='block';sfx('horn');
   toast((great?'BÜYÜK İSTİLA! İki Çürüme Devi geliyor!':'Çürüme istilası '+(lv+1)+'! Ordu adanın kenarından geliyor.')+' Kankanı çağır, kuleler de ateş edecek!',3400);
 }
@@ -941,7 +1223,7 @@ const CH=[
 const QUESTS=[
  {t:'Muhtar Aelira ile konuş',ev:'talk_muhtar',n:1,r:{oz:30},npc:'muhtar',tip:'Elf Salonu\'nun önünde bekliyor.'},
  {t:'5 Öz tohumu topla',ev:'seed',n:5,r:{oz:40},tip:'Surların dışındaki amber ışıklar.'},
- {t:'Yabani yaratıklardan 3 gen örneği al',ev:'sample',n:3,r:{cry:1},tip:'Kristal Sürüngen, Süzülen Medüz, Yosun Böceği.'},
+ {t:'Yabani yaratıklardan 3 gen örneği al',ev:'sample',n:3,r:{cry:1},tip:'Kristal Geyik, Gök Vatozu, Yosun Kaplumbağası, Işık Tilkisi.'},
  {t:'Ocakçı Thalor ile kristal çıkar',ev:'mine',n:1,r:{oz:40},npc:'ocakci',tip:'Kristal Ocağı şehrin batısında.'},
  {t:'Yıldız Pars\'la 150 m koş',ev:'ride',n:150,r:{oz:50},tip:'Önce yukarıdan kankanı çağır, sonra Bin.'},
  {t:'6 Çürüme arındır',ev:'purify',n:6,r:{oz:60,alloy:3},tip:'Arındırılan Çürüme Biyo-alaşım bırakabilir.'},
@@ -996,7 +1278,10 @@ const ACH=[
  {id:'a9',t:'Balıkçı',d:'10 ışıltı balığı yakala',s:'fish',n:10,r:{oz:100}},
  {id:'a10',t:'Hazine Avcısı',d:'5 sandık aç',s:'chest',n:5,r:{cry:3}},
  {id:'a11',t:'Günlük Kahraman',d:'5 günlük sandık aç',s:'dchest',n:5,r:{oz:300}},
- {id:'a12',t:'Lumora\'nın Işığı',d:'Hikâyeyi bitir',s:'story',n:1,cape:'isik'}];
+ {id:'a12',t:'Lumora\'nın Işığı',d:'Hikâyeyi bitir',s:'story',n:1,cape:'isik'},
+ {id:'a13',t:'Tarihçi',d:'6 Muhafız Taşı\'nı oku',s:'tablet',n:6,r:{cry:4}},
+ {id:'a14',t:'Dev Avcısı',d:'Haftanın Devi\'ni avla',s:'hunt',n:1,r:{alloy:6}},
+ {id:'a15',t:'Gök Kurtarıcısı',d:'Bir ay canavarını arındır',s:'evboss',n:1,r:{oz:300,cry:3}}];
 const statOf=s=>s==='days'?st.days:s==='story'?(st.qi>=QUESTS.length?1:0):(st.stats[s]||0);
 function checkAch(){
   for(const a of ACH){if(st.ach.includes(a.id)||statOf(a.s)<a.n)continue;st.ach.push(a.id);if(a.r)give(a.r);
@@ -1008,8 +1293,9 @@ function ev(type,n=1){
   st.stats[type]=(st.stats[type]||0)+n;
   ensureDaily();
   for(const x of st.dq.list){const D=DAILY[x.i];if(D.ev!==type||x.p>=D.n)continue;x.p=Math.min(D.n,x.p+n);
-    if(x.p>=D.n){give(D.r);sfx('quest');toast('Günlük görev tamam: '+D.t+' · +'+costTxt(D.r),3000);
+    if(x.p>=D.n){give(D.r);sfx('quest');toast('Günlük görev tamam: '+D.t+' · +'+costTxt(D.r)+' · +10 EP',3000);addEP(10);setTimeout(()=>ev('dtask'),0);
       if(st.dq.list.every(y=>y.p>=DAILY[y.i].n))setTimeout(()=>toast('Bugünün 3 görevi bitti! Görevler\'den günlük sandığı aç.',3200),200);updHud();save();}}
+  bumpPeriods(type,n);
   const q=curQ();
   if(q.ev===type){st.qp+=n;if(st.qp>=q.n){give(q.r);burst(warden.position.clone().add(new V(0,2.4,0)),'#ffcf7a',50,8);sfx('quest');
     toast('Görev tamam: '+q.t+' · +'+costTxt(q.r),3200);st.qp=0;if(st.qi<QUESTS.length){st.qi++;if(st.qi===QUESTS.length)restoreTree(true);startQuest();}else st.rep++;updHud();save();}}
@@ -1021,7 +1307,10 @@ function story(c){st.chSeen=Math.max(st.chSeen,c);save();sfx('story');
 function updQuest(){const q=curQ(),p=Math.min(q.n,Math.floor(st.qp));ensureDaily();
   const ch=CH.filter(c=>c.at<=st.qi).pop();
   $('quest').innerHTML=`<em>${st.qi<QUESTS.length?ch.n.toUpperCase()+' · '+(st.qi+1)+'/'+QUESTS.length:'DEVRİYE'}</em>${q.t} · ${p}/${q.n}`;
-  const dn=st.dq.list.filter(x=>x.p>=DAILY[x.i].n).length;$('daily').innerHTML=`<em>GÜNLÜK</em>${dn}/3${dn===3&&!st.dq.chest?' · sandık hazır!':''}`;}
+  const dn=st.dq.list.filter(x=>x.p>=DAILY[x.i].n).length;$('daily').innerHTML=`<em>GÜNLÜK</em>${dn}/3${dn===3&&!st.dq.chest?' · sandık hazır!':''}`;
+  ensurePeriods();const wn=st.wk.list.filter(x=>x.p>=WEEKLY[x.i].n).length,free=Math.min(TIERS,Math.floor(st.evt.ep/EPT)).toString();
+  const claim=[...Array(evTier())].some((_,j)=>!st.evt.f.includes(j+1));
+  $('evchip').innerHTML=`<em style="color:${EVT.ic}">${EVT.n.toUpperCase()}</em>Kademe ${free}/${TIERS} · ${st.evt.ep} EP${claim?' · ödül hazır!':''} · Hafta ${wn}/5`;}
 function questTarget(){
   const q=curQ();if(q.npc){const e=npcOf(q.npc);return e&&e.p;}if(q.where)return q.where();
   let best=null,bd=1e9;const near=list=>{for(const o of list){const d=o.distanceTo(pN);if(d<bd){bd=d;best=o;}}};
@@ -1034,14 +1323,17 @@ function questTarget(){
   else if(q.ev==='wave')best=new V(PORTAL.x,0,PORTAL.z);
   return best;
 }
-$('quest').addEventListener('click',openQuests);$('qbtn').addEventListener('click',openQuests);$('daily').addEventListener('click',openQuests);
+$('quest').addEventListener('click',openQuests);$('qbtn').addEventListener('click',openQuests);$('daily').addEventListener('click',openQuests);$('evchip').addEventListener('click',openEvent);
 
 // dialog helper
 function dlg(title,who,html,bind){$('dh').textContent=title;$('dw').textContent=who||'';$('db').innerHTML=html;$('dlg').style.display='grid';
   $('db').querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{sfx('ui');bind&&bind(b.dataset.a,b);}));}
 $('dclose').addEventListener('click',()=>$('dlg').style.display='none');
 function openQuests(){
-  ensureDaily();
+  ensureDaily();ensurePeriods();
+  const wl=st.wk.list.map(x=>{const D=WEEKLY[x.i],ok=x.p>=D.n;return `<div class="q${ok?' done':''}"><b>${ok?'✓':'▸'}</b><span>${D.t} · ${Math.floor(x.p)}/${D.n} <small>(+${costTxt(D.r)}, +25 EP)</small></span></div>`;}).join('');
+  const wall=st.wk.list.every(x=>x.p>=WEEKLY[x.i].n);
+  const wchest=`<button class="sb" data-a="wchest" ${wall&&!st.wk.chest?'':'disabled'}>${st.wk.chest?'Haftalık sandık açıldı. Pazartesi yenileri gelir.':'Haftalık sandık: +'+costTxt(WCHEST)+' · +50 EP'}</button>`;
   const dl=st.dq.list.map(x=>{const D=DAILY[x.i],ok=x.p>=D.n;return `<div class="q${ok?' done':''}"><b>${ok?'✓':'▸'}</b><span>${D.t} · ${Math.floor(x.p)}/${D.n} <small>(+${costTxt(D.r)})</small></span></div>`;}).join('');
   const all=st.dq.list.every(x=>x.p>=DAILY[x.i].n);
   const chest=`<button class="sb" data-a="chest" ${all&&!st.dq.chest?'':'disabled'}>${st.dq.chest?'Günlük sandık açıldı. Yarın yenileri gelir.':'Günlük sandık: +'+costTxt(DCHEST)}</button>`;
@@ -1051,19 +1343,147 @@ function openQuests(){
   const achs=ACH.map(a=>{const ok=st.ach.includes(a.id);return `<div class="q${ok?'':' done'}"><b>${ok?'★':'☆'}</b><span>${a.t}: ${a.d} · ${Math.min(a.n,Math.floor(statOf(a.s)))}/${a.n}${a.cape?' <small>(pelerin: '+CAPES[a.cape][0]+')</small>':''}</span></div>`;}).join('');
   dlg('Görevler','Elf şehri · Gün '+st.days+' · Mutluluk '+Math.round(st.happy)+'/100',
     `<h3 style="margin:10px 0 4px">Günlük görevler</h3>${dl}${chest}<p class="note" style="font-size:12px;opacity:.75;margin:6px 0">Bir gün oynamazsan hiçbir şey kaybetmezsin.</p>
+    <h3 style="margin:12px 0 4px">Haftalık görevler <small style="opacity:.7">(${st.wk.list.filter(x=>x.p>=WEEKLY[x.i].n).length}/5)</small></h3>${wl}${wchest}
+    <button class="sb" data-a="event" style="border-color:${EVT.col}">Aylık etkinlik: ${EVT.n} · ${st.evt.ep} EP</button>
     <h3 style="margin:12px 0 4px">${st.qi<QUESTS.length?ch.n:'Devriye'}</h3>${rows}
     <button class="sb" data-a="story">Hikâyeyi oku</button>
     <h3 style="margin:12px 0 4px">Başarımlar ${st.ach.length}/${ACH.length}</h3>${achs}`,a=>{
+      if(a==='wchest'&&wall&&!st.wk.chest){st.wk.chest=true;give(WCHEST);addEP(50);sfx('chest');burst(warden.position.clone().add(new V(0,2,0)),'#c9a2ff',100,11);toast('Haftalık sandık: +'+costTxt(WCHEST)+' · +50 EP',3200);updHud();save();openQuests();return;}
+      if(a==='event'){openEvent();return;}
       if(a==='story'){const c=Math.max(0,CH.filter(c=>c.at<=st.qi).length-1);story(c);return;}
-      if(a==='chest'&&all&&!st.dq.chest){st.dq.chest=true;give(DCHEST);sfx('chest');burst(warden.position.clone().add(new V(0,2,0)),'#ffcf7a',80,10);toast('Günlük sandık: +'+costTxt(DCHEST),3000);ev('dchest');updHud();save();openQuests();}});
+      if(a==='chest'&&all&&!st.dq.chest){st.dq.chest=true;give(DCHEST);sfx('chest');burst(warden.position.clone().add(new V(0,2,0)),'#ffcf7a',80,10);toast('Günlük sandık: +'+costTxt(DCHEST)+' · +20 EP',3000);addEP(20);ev('dchest');updHud();save();openQuests();}});
 }
 
+// ---------- weekly + monthly tasks, the monthly event track and cosmetics ----------
+const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return 'h'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+const monthKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1);};
+const hashPick=(k,n,len,fixed=[])=>{let h=7;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;const pick=[...fixed];while(pick.length<n){h=(h*1103515245+12345)>>>0;const i=(h>>>8)%len;if(!pick.includes(i))pick.push(i);}return pick;};
+const WEEKLY=[
+ {t:'Haftanın Devi\'ni avla (Yüzbaşı Kaelen)',ev:'hunt',n:1,r:{cry:4,alloy:4}},
+ {t:'60 Çürüme arındır',ev:'purify',n:60,r:{oz:180}},{t:'2 istila püskürt',ev:'wave',n:2,r:{cry:3}},
+ {t:'3 sandık aç',ev:'chest',n:3,r:{alloy:3}},{t:'5 elfin isteğini karşıla',ev:'request',n:5,r:{oz:120,cry:1}},
+ {t:'3 kez bina yükselt',ev:'upgrade',n:3,r:{alloy:3}},{t:'Arenada 3 savaş kazan',ev:'arena',n:3,r:{samples:4}},
+ {t:'20 etkinlik eşyası topla',ev:'evitem',n:20,r:{oz:150}},{t:'Pars\'la 1500 m koş',ev:'ride',n:1500,r:{cry:2}},
+ {t:'6 ışıltı balığı yakala',ev:'fish',n:6,r:{samples:3}},{t:'Gece 10 Çürüme arındır',ev:'nightkill',n:10,r:{cry:3}}];
+const WCHEST={oz:500,cry:6,alloy:5,samples:4};
+const MONTHLY=[
+ {t:'200 Çürüme arındır',ev:'purify',n:200,r:{oz:500}},{t:'5 istila püskürt',ev:'wave',n:5,r:{cry:6}},
+ {t:'60 etkinlik eşyası topla',ev:'evitem',n:60,r:{alloy:6}},{t:'Ayın canavarını 3 kez yen',ev:'evboss',n:3,r:{oz:600,cry:5}},
+ {t:'15 günlük görev bitir',ev:'dtask',n:15,r:{samples:8}}];
+// event points (EP) fill a 10-tier track. Free rewards for everyone; the "Star Pass" row is the paid part, shown as a preview only.
+const TIERS=10,EPT=100,CH_EP=[0,300,700],BOSS_EP=200,ITEM_DAY=20;
+const FREE_R=[{oz:150},{samples:3},{cry:3},{alloy:3},{cos:'cape:ev'},{oz:300},{cry:4},{cos:'iz:ev'},{alloy:5},{cos:'armor:ev'}];
+const PAID_R=[{oz:300,samples:2},{cos:'pars:p'},{cry:5},{cos:'armor:p'},{alloy:6},{cos:'cape:p'},{oz:600},{cos:'iz:p'},{samples:8,cry:5},{cos:'pars:x'}];
+const COS_T={cape:'pelerini',armor:'zırh rengi',pars:'Pars kaplaması',iz:'mızrak izi'};
+// cosmetic key = type:variant+month, e.g. cape:ev11 (free cape of the December event) or pars:x11 (legendary paid Pars skin)
+function cosDef(key){const m=/^(cape|armor|pars|iz):(ev|p|x)(\d{1,2})$/.exec(key||'');if(!m||!EVENTS[+m[3]])return null;const e=EVENTS[+m[3]],ty=m[1],v=m[2];
+  const col=v==='ev'?(ty==='cape'?e.col:e.ic):ty==='armor'?'#e8d08a':ty==='cape'?e.ic:ty==='pars'&&v==='x'?'#f4f0ff':e.col;
+  return {type:ty,paid:v!=='ev',name:(v==='ev'?'':v==='x'?'Efsane ':'Yıldız ')+e.n+' '+COS_T[ty],col,em:v==='ev'?e.em:e.col,glow:v==='ev'?.45:v==='x'?1.2:.9};}
+const rwKey=(r,mi)=>r.cos?r.cos+mi:null;
+const rwTxt=(r,mi)=>r.cos?cosDef(rwKey(r,mi)).name:costTxt(r);
+function ensurePeriods(){
+  const w=weekKey();if(!st.wk||st.wk.k!==w)st.wk={k:w,list:hashPick(w,5,WEEKLY.length,[0]).map(i=>({i,p:0})),chest:false,hunt:false};
+  const m=monthKey();if(!st.mq||st.mq.k!==m)st.mq={k:m,p:MONTHLY.map(()=>0),done:[]};
+  if(!st.evt||st.evt.k!==m){
+    if(st.evt){ // a new month: free rewards you reached but did not take are given to you, nothing is lost
+      const mi=(+st.evt.k.split('-')[1]||1)-1,got=[];
+      for(let t=1;t<=Math.min(TIERS,Math.floor(st.evt.ep/EPT));t++)if(!st.evt.f.includes(t)){const r=FREE_R[t-1];if(r.cos){if(!st.owned.includes(rwKey(r,mi)))st.owned.push(rwKey(r,mi));}else give(r);got.push(t);}
+      if(got.length)setTimeout(()=>toast('Geçen ayın etkinliğinden alınmamış '+got.length+' ödül hesabına eklendi.',3400),2500);}
+    st.evt={k:m,ep:0,f:[],boss:'',kills:0,ch:-1,items:0,itemDay:''};}
+}
+const evDayEnd=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,0).getDate()+' '+['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'][d.getMonth()];};
+const evTier=()=>Math.min(TIERS,Math.floor(st.evt.ep/EPT));
+function addEP(n,why){ensurePeriods();const t0=evTier(),c0=CH_EP.filter(x=>x<=st.evt.ep).length;st.evt.ep+=n;const t1=evTier(),c1=CH_EP.filter(x=>x<=st.evt.ep).length;
+  if(t1>t0)setTimeout(()=>{sfx('ach');toast(EVT.n+': kademe '+t1+'! Ödülünü Etkinlik panelinden al.',3200);},400);
+  if(c1>c0)setTimeout(()=>toast('Yeni etkinlik hikâyesi açıldı: Ozan Mirel\'le konuş.',3200),900);
+  if(st.evt.ep>=BOSS_EP&&st.evt.ep-n<BOSS_EP)setTimeout(()=>toast(EVT.bn+' artık çağrılabilir! Ozan Mirel\'den meydan oku.',3400),1400);
+  updQuest();}
+function bumpPeriods(type,n){
+  ensurePeriods();
+  for(const x of st.wk.list){const D=WEEKLY[x.i];if(D.ev!==type||x.p>=D.n)continue;x.p=Math.min(D.n,x.p+n);
+    if(x.p>=D.n){give(D.r);sfx('quest');toast('Haftalık görev tamam: '+D.t+' · +'+costTxt(D.r)+' · +25 EP',3000);addEP(25);updHud();save();}}
+  MONTHLY.forEach((D,i)=>{if(D.ev!==type||st.mq.p[i]>=D.n)return;st.mq.p[i]=Math.min(D.n,st.mq.p[i]+n);
+    if(st.mq.p[i]>=D.n){give(D.r);sfx('quest');toast('Aylık görev tamam: '+D.t+' · +'+costTxt(D.r)+' · +40 EP',3000);addEP(40);updHud();save();}});
+}
+// cosmetics: what you wear, plus a 15 second try-on for anything on the track (paid items included, nothing is bought)
+let tryOn=null,tryTO=0;
+function applyLook(){
+  const pick=t=>tryOn&&tryOn.type===t?tryOn.key:null;
+  const ck=pick('cape')||(CAPES[st.cape]?null:'cape:'+st.cape);
+  if(ck){const d=cosDef(ck);W.cape.material.color.set(d.col);W.cape.material.emissive.set(d.em);W.cape.material.emissiveIntensity=d.glow;}
+  else{W.cape.material.color.set(CAPES[st.cape][1]);W.cape.material.emissive.set(st.cape==='isik'?'#8090c0':'#2a1060');W.cape.material.emissiveIntensity=W.cape.userData.ei??(W.cape.userData.ei=W.cape.material.emissiveIntensity);}
+  const ak=pick('armor')||(st.armor!=='std'?'armor:'+st.armor:null),ad=cosDef(ak);
+  W.armorM.color.set(ad?ad.col:'#8a96c8');W.armorM.emissive.set(ad?ad.em:'#1c2448');W.armorM.emissiveIntensity=ad?Math.min(.8,ad.glow*.6):.55;
+  const pk=pick('pars')||(st.parsSkin!=='std'?'pars:'+st.parsSkin:null),pd=cosDef(pk);
+  P.hideM.color.set(pd?pd.col:'#3d3a8c');P.hideM.emissive.set(pd?pd.em:'#1a1660');P.hideM.emissiveIntensity=pd?pd.glow*.7:.7;
+  const ik=pick('iz')||(st.trail!=='std'?'iz:'+st.trail:null),id=cosDef(ik);tc.set(id?id.col:'#7ffff0');
+}
+function wear(key){const d=cosDef(key);if(!d)return;const v=key.split(':')[1];
+  if(d.type==='cape')st.cape=v;else if(d.type==='armor')st.armor=v;else if(d.type==='pars')st.parsSkin=v;else st.trail=v;applyLook();save();}
+function tryCos(key){const d=cosDef(key);if(!d)return;tryOn={type:d.type,key};applyLook();clearTimeout(tryTO);
+  toast('Deneme (15 sn): '+d.name+(d.type==='pars'&&!summoned?' · Kankanı çağırıp gör':'')+(d.type==='iz'?' · Saldırıp izi gör':''),3000);
+  tryTO=setTimeout(()=>{tryOn=null;applyLook();},15000);}
+// event items: glowing pickups of this month's theme around the island
+const evItems=[],evItemM=B(EVT.ic),evItemG=addGlow(EVT.col,.8);let evItemT=3;
+function spawnEvItem(){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.OctahedronGeometry(.34,0),evItemM);m.scale.y=1.5;g.add(m);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.48,.04,6,20),B(EVT.col));g.add(ring);const sp=new THREE.Sprite(evItemG);sp.scale.set(2.2,2.2,1);g.add(sp);
+  const p=randWild();scene.add(g);evItems.push({g,m,ring,p});}
+function updEvItems(dt,t){
+  evItemT-=dt;if(evItemT<=0){evItemT=40;while(evItems.length<6)spawnEvItem();}
+  for(let i=evItems.length-1;i>=0;i--){const o=evItems[i];o.g.position.set(o.p.x,walkH(o.p.x,o.p.z)+1+Math.sin(t*2+i)*.2,o.p.z);o.m.rotation.y+=dt*2;o.ring.rotation.x=t*1.5+i;
+    if(o.g.position.distanceTo(warden.position)<(mounted?3:2.2)){ensurePeriods();const k=today();if(st.evt.itemDay!==k){st.evt.itemDay=k;st.evt.items=0;}
+      scene.remove(o.g);evItems.splice(i,1);burst(o.g.position,EVT.col,26,5);sfx('pickup');
+      if(st.evt.items<ITEM_DAY){st.evt.items++;addEP(5);toast('+1 '+EVT.it+' · +5 EP ('+st.evt.items+'/'+ITEM_DAY+' bugün)');}
+      else toast('+1 '+EVT.it+' (bugünkü EP sınırı doldu, görevler EP vermeye devam eder)');
+      ev('evitem');save();}}
+}
+// the monthly monster (once a day once EP >= 200) and the weekly Blight Giant hunt
+let evBoss=null;
+function spawnNear(b){const a=Math.atan2(pN.z,pN.x),r=Math.min(RI-6,Math.max(WALL+9,Math.hypot(pN.x,pN.z)+10));b.p.set(Math.cos(a)*r,0,Math.sin(a)*r);}
+function summonEvBoss(){ensurePeriods();if(evBoss||st.evt.ep<BOSS_EP||st.evt.boss===today())return;
+  const b=mkMonster(EVT.boss,EVT.col,EVT.em);b.evBoss=true;b.name=EVT.bn;b.max=Math.round(1600+st.slv*28);b.hp=b.max;spawnNear(b);blights.push(b);evBoss=b;
+  st.evt.boss=today();save();sfx('horn');shake=.6;toast(EVT.bn+' geldi! Şehrin '+(Math.hypot(pN.x,pN.z)<WALL?'surlarının dışında':'yanında')+'. Kankanı çağır, birlikte arındırın!',3600);}
+function summonHunt(){ensurePeriods();if(st.wk.hunt||blights.some(b=>b.hunt&&!b.dead))return;
+  const b=mkBlight(true,'dev');b.hunt=true;b.wave=true;b.name='Haftanın Devi';b.g.scale.setScalar(1.9);b.max=Math.round(2400+st.slv*30);b.hp=b.max;b.dmg=1.3;spawnNear(b);blights.push(b);
+  sfx('horn');toast('Haftanın Devi uyandı! Kaelen: "Büyük olanı yere indir, Muhafız!"',3400);}
+function bigKill(b){ // called when the event monster or the weekly giant is purified
+  setTimeout(()=>{scene.remove(b.g);const i=blights.indexOf(b);if(i>=0)blights.splice(i,1);},100);
+  if(b.evBoss){evBoss=null;st.evt.kills++;const first=st.evt.kills===1,r={oz:400,cry:4,alloy:4};give(r);addEP(100);ev('evboss');
+    for(let k=0;k<8;k++)setTimeout(()=>burst(b.g.position.clone().add(new V((Math.random()-.5)*6,3+Math.random()*4,(Math.random()-.5)*6)),[EVT.col,EVT.ic,'#ffffff'][k%3],70,10),k*200);
+    sfx('win');toast(b.name+' arındı ve özgürce göğe döndü! +'+costTxt(r)+' · +100 EP'+(first?' · Ozan bu zaferi şarkısına ekledi!':''),3800);}
+  else{st.wk.hunt=true;const r={oz:300,cry:3,alloy:3};give(r);ev('hunt');sfx('win');toast('Haftanın Devi arındırıldı! +'+costTxt(r)+'. Gelecek hafta yenisi gelir.',3600);}
+  updHud();save();
+}
+function openEvent(){
+  ensurePeriods();const E=st.evt,tier=evTier(),mi=EVI,ch=CH_EP.filter(x=>x<=E.ep).length;
+  const bar=`<div style="height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0 8px"><i style="display:block;height:100%;width:${Math.min(100,E.ep/(TIERS*EPT)*100)}%;background:linear-gradient(90deg,${EVT.col},${EVT.ic})"></i></div>`;
+  const cell=(r,t,paid)=>{const k=rwKey(r,mi),reached=t<=tier,got=!paid&&E.f.includes(t),own=k&&st.owned.includes(k);
+    const btn=paid?(k?`<button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="try:${k}">Dene</button>`:''):
+      got?(k&&own?`<button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="wear:${k}">Giy</button>`:'<b style="color:#3ff0d0">✓</b>'):
+      `<button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="claim:${t}" ${reached?'':'disabled'}>Al</button>${k?` <button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="try:${k}">Dene</button>`:''}`;
+    return `<td style="padding:4px 6px;opacity:${reached||paid?1:.6}">${paid?'🔒 ':''}${r.cos?'<b style="color:'+cosDef(k).col+'">◆</b> ':''}${rwTxt(r,mi)}<br>${btn}</td>`;};
+  const rows=[...Array(TIERS)].map((_,j)=>{const t=j+1;return `<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:4px;font-weight:800;color:${t<=tier?EVT.ic:'#889'}">${t}<br><small>${t*EPT}</small></td>${cell(FREE_R[j],t,false)}${cell(PAID_R[j],t,true)}</tr>`;}).join('');
+  const mt=MONTHLY.map((D,i)=>{const ok=st.mq.p[i]>=D.n;return `<div class="q${ok?' done':''}"><b>${ok?'✓':'▸'}</b><span>${D.t} · ${Math.floor(st.mq.p[i])}/${D.n} <small>(+${costTxt(D.r)}, +40 EP)</small></span></div>`;}).join('');
+  const bossTxt=E.ep<BOSS_EP?`${EVT.bn}: ${BOSS_EP} EP'de açılır`:E.boss===today()?`${EVT.bn} bugün geldi. Yarın yeniden çağırabilirsin.`:`${EVT.bn} çağrılabilir (Ozan Mirel)`;
+  dlg(EVT.n,'Aylık etkinlik · '+evDayEnd()+' akşamına kadar sürer',
+    `<p class="say">${EVT.tx[0].slice(0,140)}…</p><p class="say"><b>${E.ep} EP</b> · Kademe ${tier}/${TIERS} · Hikâye ${ch}/3 · ${bossTxt}</p>${bar}
+    <p class="note" style="font-size:12px;opacity:.8;margin:0 0 6px">EP: günlük görev +10, günlük sandık +20, haftalık görev +25, aylık görev +40, ${EVT.it} +5 (günde ${ITEM_DAY}), ${EVT.bn} +100.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left"><tr><th></th><th style="padding:4px 6px;color:#3ff0d0">Ücretsiz yol</th><th style="padding:4px 6px;color:#ffcf7a">Yıldız Geçişi (ücretli)</th></tr>${rows}</table>
+    <p class="note" style="font-size:12px;opacity:.8">Yıldız Geçişi ücretli bölümdür: <b>bu demoda satın alma yok</b>, ürünleri yalnızca 15 saniye deneyebilirsin. Ücretsiz yoldaki ödüller herkese açık. Ay biterken alınmamış ücretsiz ödüller kendiliğinden hesabına eklenir.</p>
+    <h3 style="margin:12px 0 4px">Aylık görevler</h3>${mt}`,a=>{
+      if(a.startsWith('claim:')){const t=+a.slice(6),r=FREE_R[t-1];if(t>evTier()||E.f.includes(t))return;E.f.push(t);
+        if(r.cos){const k=rwKey(r,mi);if(!st.owned.includes(k))st.owned.push(k);wear(k);toast('Yeni görünüm: '+cosDef(k).name+' (giyildi, Menü\'den değiştir)',3200);}else{give(r);toast('Etkinlik ödülü: +'+costTxt(r));}
+        sfx('chest');updHud();save();openEvent();}
+      else if(a.startsWith('try:')){tryCos(a.slice(4));$('dlg').style.display='none';}
+      else if(a.startsWith('wear:')){wear(a.slice(5));toast('Giyildi: '+cosDef(a.slice(5)).name);openEvent();}});
+}
 // named citizens and what they offer
 const SAY={
  muhtar:['Muhafız, şehir sana emanet. Binalarımızı birlikte büyütelim.','Elf Salonu büyüdükçe diğer binalar da büyüyebilir.','Mutlu elfler daha iyi takas yapar, daha çok yardım eder.','Gece surların dışı tehlikelidir ama Çürüme o saatte daha çok Öz bırakır.'],
  tuccar:['Pazar açık! Adil fiyat, parlak kristal.','Şehir mutluysa fiyatlarım da güler.','Biyo-alaşım az bulunur, Çürüme\'den düşer.'],
  ocakci:['Kristal damarı her yarım dakikada biraz daha parlar.','Ocak büyüdükçe her kazmada daha çok kristal çıkar.','Gece yıldızlar kristali besler, derler.'],
  bakici:['Türlerin burada mutlu. Beslersen daha neşeli koşarlar.','Gen Laboratuvarı\'nda bir türü değiştirirsen burada da değişir.','Yumurtaların biri bugün kıpırdadı!'],
+ ozan:['Bir şarkı, bir hikâye, bir de yol: Ozan Mirel hepsini taşır.','Her ay başka bir adadan başka bir masal getiririm.','Canavar dediğin çoğu zaman yalnızca hasta bir gök yaratığıdır. Arındır, özgür bırak.','Şarkılarımı dinleyen her elf biraz daha cesur olur.'],
  yuzbasi:['Çürüme kenardan gelir. Surlar şehri korur ama dışarısı senin işin.','İstilada önce küçükleri temizle, Dev en sona kalsın.','Gözcü kulelerine çık, Çürüme\'yi haritada görürsün.','Darbe kalabalıkta işe yarar, kenara it, sonra mızrakla bitir.']};
 const sayI={};
 const nextSay=id=>{sayI[id]=((sayI[id]??-1)+1)%SAY[id].length;return SAY[id][sayI[id]];};
@@ -1094,8 +1514,15 @@ function openNpc(id){
       if(cdLeft(st.feedAt)||wallet.oz<15)return;wallet.oz-=15;st.feedAt=Date.now()+30000;st.happy=Math.min(100,st.happy+2);pets.forEach(p=>{p.hopT=1.2;burst(p.g.position.clone().add(new V(0,1.5,0)),'#ff9ae0',20,4);});
       toast('Türlerin mutlulukla zıplıyor!');ev('feed');updHud();save();openNpc('bakici');});
   }else if(id==='yuzbasi'){
-    dlg(R.name,'Şehir muhafızı · doğu kapı',`<p class="say">${line}</p><p class="say">Püskürtülen istila: ${st.waves}${nest?' · Adada bir Çürüme Yuvası var!':''}</p><button class="sb" data-a="w" ${wave?'disabled':''}>${wave?'İstila sürüyor':'Çürüme istilasını başlat'}</button><button class="sb" data-a="a">Arenaya geç (ordu savaşı)</button>`,a=>{
-      if(a==='a'){go('../lab/?v=arena');return;}if(wave)return;$('dlg').style.display='none';startWave();});
+    dlg(R.name,'Şehir muhafızı · doğu kapı',`<p class="say">${line}</p><p class="say">Püskürtülen istila: ${st.waves}${nest?' · Adada bir Çürüme Yuvası var!':''}</p><button class="sb" data-a="w" ${wave?'disabled':''}>${wave?'İstila sürüyor':'Çürüme istilasını başlat'}</button><button class="sb" data-a="h" ${(ensurePeriods(),st.wk.hunt||blights.some(b=>b.hunt&&!b.dead))?'disabled':''}>${st.wk.hunt?'Haftanın Devi avlandı (pazartesi yenisi)':blights.some(b=>b.hunt&&!b.dead)?'Haftanın Devi adada!':'Haftanın Devi\'ni avla (haftada 1)'}</button><button class="sb" data-a="a">Arenaya geç (ordu savaşı)</button>`,a=>{
+      if(a==='a'){go('../lab/?v=arena');return;}if(a==='h'){$('dlg').style.display='none';summonHunt();return;}if(wave)return;$('dlg').style.display='none';startWave();});
+  }else if(id==='ozan'){ensurePeriods();const E=st.evt,ch=CH_EP.filter(x=>x<=E.ep).length,can=E.ep>=BOSS_EP&&E.boss!==today()&&!evBoss;
+    const chs=EVT.tx.map((x,i)=>`<button class="sb" data-a="c${i}" ${i<ch?'':'disabled'}>${i<ch?(i+1)+'. bölümü dinle':(i+1)+'. bölüm: '+CH_EP[i]+' EP'}</button>`).join('');
+    dlg(R.name,'Gezgin ozan · '+EVT.n,`<p class="say">${line}</p><p class="say">Bu ay: <b>${EVT.n}</b>. Adada <b>${EVT.it}</b> topla, görevleri bitir, EP kazan.</p>${chs}
+      <button class="sb" data-a="b" ${can?'':'disabled'} style="border-color:${EVT.col}">${evBoss?EVT.bn+' adada!':E.ep<BOSS_EP?EVT.bn+': '+BOSS_EP+' EP gerekli ('+E.ep+')':E.boss===today()?EVT.bn+' bugün geldi, yarın yine':EVT.bn+'\'na meydan oku'}</button>
+      <button class="sb" data-a="e">Etkinlik ödülleri</button>`,a=>{
+        if(a==='e'){openEvent();return;}if(a==='b'){if(!can)return;$('dlg').style.display='none';summonEvBoss();return;}
+        const i=+a.slice(1);if(i<ch){E.ch=Math.max(E.ch,i);save();sfx('story');dlg(EVT.n+' · Bölüm '+(i+1),'Ozan Mirel anlatıyor',`<p class="say" style="font-size:16px;line-height:1.5">${EVT.tx[i]}</p><button class="sb" data-a="ok">Devam</button>`,()=>openNpc('ozan'));}});
   }
 }
 
@@ -1137,7 +1564,7 @@ const shards=[];
 function meteor(){toast('Meteor yağmuru! Adaya Yıldız Kristali düştü, topla!',3200);
   for(let k=0;k<5;k++){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),B('#9ff7ff'));m.scale.y=1.8;const sp=new THREE.Sprite(addGlow('#5ffff0',.8));sp.scale.set(2.4,2.4,1);g.add(m,sp);scene.add(g);
     shards.push({g,m,p:randWild(),y:40+k*6,life:90});}}
-function spawnNest(quest){if(nest)return;const b=mkBlight(true);b.nest=true;b.wave=true;b.p.copy(randWild());b.max=500+st.slv*10;b.hp=b.max;b.g.scale.setScalar(2.8);blights.push(b);nest=b;
+function spawnNest(quest){if(nest)return;const b=mkBlight(true,'tohum');b.nest=true;b.wave=true;b.p.copy(randWild());b.max=500+st.slv*10;b.hp=b.max;b.g.scale.setScalar(2.8);b.hpS.position.y=2.3;blights.push(b);nest=b;
   toast('Adada bir Çürüme Yuvası belirdi! Haritadaki kırmızı halkayı bul.',3400);sfx('horn');}
 function loseElf(){const e=elves.find(x=>!x.role&&!x.lost&&!x.req);if(!e)return;e.lost=true;e.tgt=null;e.p.copy(randWild());e.g.scale.setScalar(.7);
   toast('Bir elf çocuğu surların dışında kayboldu! Onu bul.',3200);}
@@ -1155,7 +1582,7 @@ function updWorld(dt,rdt,t,mag){
   if(pulseCd>0){pulseCd=Math.max(0,pulseCd-rdt);$('pulse').textContent=pulseCd>0?Math.ceil(pulseCd)+' sn':'Darbe';$('pulse').disabled=pulseCd>0;}
   // events
   evT-=dt;if(evT<=0){evT=70+Math.random()*50;const r=Math.random();if(r<.3)meteor();else if(r<.5&&!nest)spawnNest();else if(r<.75)spawnChest();else loseElf();}
-  updChests(dt,t);updFest(dt,t);
+  updChests(dt,t);updFest(dt,t);updEvItems(dt,t);if(evTent)evTent.userData.flag.rotation.y=Math.sin(t*2)*.3;waterTex.offset.y=-t*.6;for(const tb of tabs)tb.gl.material.opacity=st.tabs.includes(tb.i)?.15:.35+Math.sin(t*3+tb.i)*.15;for(const f of falls)f.mist.material.opacity=.4+Math.sin(t*2)*.1;
   for(let i=shards.length-1;i>=0;i--){const s=shards[i];const gy=walkH(s.p.x,s.p.z)+1;
     if(s.y>gy){s.y=Math.max(gy,s.y-dt*30);if(s.y===gy)burst(new V(s.p.x,gy,s.p.z),'#9ff7ff',30,7);}
     s.life-=dt;s.g.position.set(s.p.x,s.y+(s.y===gy?Math.sin(t*2+i)*.2:0),s.p.z);s.m.rotation.y+=dt*2;
@@ -1195,15 +1622,19 @@ function openMenu(){
   dlg('Menü','Ayarlar',`<button class="sb" data-a="mute">Ses: ${SET.mute?'Kapalı':'Açık'}</button>
     <button class="sb" data-a="q">Grafik: ${lowQ?'Düşük (akıcı)':'Yüksek (parlak)'}</button>
     <h3 style="margin:12px 0 4px">Pelerin rengi</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${capes.map(k=>`<button class="sb" style="width:auto;padding:0 12px;border-color:${CAPES[k][1]}${st.cape===k?';background:'+CAPES[k][1]+'55':''}" data-a="c:${k}">${CAPES[k][0]}</button>`).join('')}</div>
-    <p class="note" style="font-size:12px;opacity:.75">Yeni pelerinler başarımlarla açılır.</p>
+    ${st.owned.length?'<h3 style="margin:12px 0 4px">Etkinlik gardırobu</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+st.owned.filter(cosDef).map(k=>{const d=cosDef(k),v=k.split(':')[1],on=(d.type==='cape'?st.cape:d.type==='armor'?st.armor:d.type==='pars'?st.parsSkin:st.trail)===v;return `<button class="sb" style="width:auto;padding:0 12px;border-color:${d.col}${on?';background:'+d.col+'44':''}" data-a="w:${k}">${d.name}</button>`;}).join('')+'</div>':''}
+    ${st.armor!=='std'||st.parsSkin!=='std'||st.trail!=='std'?'<button class="sb" data-a="std">Zırh, Pars ve izi varsayılana döndür</button>':''}
+    <p class="note" style="font-size:12px;opacity:.75">Yeni pelerinler başarımlarla, etkinlik görünümleri aylık etkinliğin ücretsiz yolunda açılır.</p>
     <button class="sb" data-a="home">Kaydet ve ana menüye dön</button>`,a=>{
       if(a==='mute'){SET.mute=!SET.mute;saveSet();if(!SET.mute){initAudio();sfx('ui');}}
       else if(a==='q')setQuality(lowQ?'high':'low');
-      else if(a.startsWith('c:')){st.cape=a.slice(2);applyCape();save();}
+      else if(a.startsWith('c:')){st.cape=a.slice(2);applyLook();save();}
+      else if(a.startsWith('w:'))wear(a.slice(2));
+      else if(a==='std'){st.armor=st.parsSkin=st.trail='std';applyLook();save();}
       else if(a==='home'){go('../');return;}
       openMenu();});
 }
-function applyCape(){W.cape.material.color.set(CAPES[st.cape][1]);W.cape.material.emissive.set(st.cape==='isik'?'#8090c0':'#2a1060');}
+const applyCape=()=>applyLook();
 // the Light Tree is healed at the end of the story
 let treeHalo=null;
 function restoreTree(fresh){if(treeHalo)return;treeHalo=new THREE.Group();
@@ -1237,10 +1668,12 @@ function drawMap(t){
   let [px,py]=P(POND.x,POND.z);g.fillStyle='rgba(27,184,176,.8)';g.beginPath();g.arc(px,py,POND.r*S,0,6.283);g.fill();
   for(const b of buildings){if(b.kind==='house'||b.kind==='wall')continue;[px,py]=P(b.x,b.z);g.fillStyle=b.kind==='portal'?'#ff5a7a':'#ffcf7a';g.fillRect(px-4,py-4,8,8);}
   for(const c of chests){[px,py]=P(c.p.x,c.p.z);g.fillStyle='#ffcf7a';g.fillRect(px-5,py-5,10,10);}
+  for(const tb of tabs){if(st.tabs.includes(tb.i))continue;[px,py]=P(tb.x,tb.z);g.fillStyle='#5ffff0';g.fillRect(px-2,py-4,4,8);}
+  for(const o of evItems){[px,py]=P(o.p.x,o.p.z);g.fillStyle=EVT.ic;g.beginPath();g.arc(px,py,3.5,0,6.283);g.fill();g.strokeStyle=EVT.col;g.lineWidth=1.5;g.stroke();}
   for(const s of shards){[px,py]=P(s.p.x,s.p.z);g.fillStyle='#9ff7ff';g.beginPath();g.arc(px,py,4,0,6.283);g.fill();}
   for(const e of elves){if(!(e.role||e.req||e.lost))continue;[px,py]=P(e.p.x,e.p.z);g.fillStyle=e.lost||e.req?'#ffffff':'#3ff0d0';g.beginPath();g.arc(px,py,3.5,0,6.283);g.fill();}
-  for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z);if(!(scoutT>0||d<24||b.nest||b.wave))continue;[px,py]=P(b.p.x,b.p.z);
-    g.fillStyle='#ff3a6a';g.beginPath();g.arc(px,py,b.boss||b.nest?6:3.5,0,6.283);g.fill();if(b.nest){g.strokeStyle='#ff3a6a';g.lineWidth=2;g.beginPath();g.arc(px,py,10+Math.sin(t*4)*3,0,6.283);g.stroke();}}
+  for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z);if(!(scoutT>0||d<24||b.nest||b.wave||b.evBoss))continue;[px,py]=P(b.p.x,b.p.z);
+    g.fillStyle=b.evBoss?EVT.col:'#ff3a6a';g.beginPath();g.arc(px,py,b.evBoss||b.hunt?8:b.boss||b.nest?6:3.5,0,6.283);g.fill();if(b.evBoss||b.hunt){g.strokeStyle='#fff';g.lineWidth=2;g.stroke();}if(b.nest){g.strokeStyle='#ff3a6a';g.lineWidth=2;g.beginPath();g.arc(px,py,10+Math.sin(t*4)*3,0,6.283);g.stroke();}}
   if(summoned&&!mounted){[px,py]=P(parsN.x,parsN.z);g.fillStyle='#c9a2ff';g.beginPath();g.arc(px,py,4,0,6.283);g.fill();}
   const qt=questTarget();if(qt){[px,py]=P(qt.x,qt.z);const dx=px-c,dy=py-c,l=Math.hypot(dx,dy),m=c-14;if(l>m){px=c+dx/l*m;py=c+dy/l*m;}
     g.fillStyle='#ffb547';g.font='bold 22px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('★',px,py);}
@@ -1364,7 +1797,7 @@ function frame(){
     c.jump=Math.max(0,c.jump-dt*1.6);
     orient(c.g,c.p,c.f,(c.t===1?walkH(c.p.x,c.p.z):hgt(c.p.x,c.p.z))+Math.sin(c.jump*Math.PI)*1.6);
     c.ph+=dt*(speed?6:2);
-    c.legs.forEach((l,i)=>{l.rotation.x=c.t===1?Math.sin(t*2+i)*.25:Math.sin(c.ph+i*Math.PI)*.5*(speed?1:0.1);});
+    c.legs.forEach((l,i)=>{if(c.t===1)l.rotation.z=Math.sin(t*3+c.ph)*.35*(i?1:-1);else l.rotation.x=Math.sin(c.ph+(i%2?Math.PI:0)+(i>1?Math.PI:0))*.5*(speed?1:0.1);});
     c.body.position.y=c.t===1?Math.sin(t*1.5+c.ph)*.3:0;
     if(d<best&&c.cool<=0){best=d;near=c;}
   }
@@ -1398,6 +1831,7 @@ function frame(){
   else if(Math.hypot(pN.x,pN.z)<3.4){actKey='tree';setAct('Işık Ağacı\'nda dinlen',restTree,null,null);}
   else if(Math.hypot(pN.x-POND.x,pN.z-POND.z)<POND.r+2.2){actKey='pond';setAct('Işıltı balığı yakala',fish,null,null);}
   else if(nearChest()){const c=nearChest();actKey='chest';setAct('Sandığı aç',()=>openChest(c),null,null);}
+  else if(nearTab()){const tb=nearTab();actKey='tab'+tb.i;setAct('Muhafız Taşı\'nı oku',()=>readTab(tb),null,null);}
   else if(nearTower()){actKey='tower';setAct('Gözcü kulesinden bak',scoutTower,null,null);}
   else if(near){actKey='c'+crits.indexOf(near);setAct(TYPES[near.t].name+': gen örneği al',()=>{const c=near;if(!c||c.cool>0)return;c.jump=1;c.cool=20;wallet.samples++;updHud();ev('sample');save();toast(TYPES[c.t].name+': +1 gen örneği');burst(c.g.position.clone().add(new V(0,1.5,0)),TYPES[c.t].col,24,4);},null,null);}
   else if(actKey!==lastAct)setAct(null);
@@ -1409,21 +1843,26 @@ function frame(){
     if(b.dead){if(!b.wave){b.dead-=dt;if(b.dead<=0)respawnBlight(b);}continue;}
     const d=b.g.position.distanceTo(wp);b.cool=Math.max(0,b.cool-dt);b.flash=Math.max(0,b.flash-dt);
     if(b.nest){b.f.set(0,0,1);}
-    let speed=b.nest?0:(b.wave?2.2:1.2)*(isNight()?1.25:1);const reach=b.boss?3.6:2.3;
+    let speed=b.nest?0:(b.wave?2.2:1.2)*(isNight()?1.25:1)*(b.spd||1);const reach=b.monster?4.5:b.boss?3.6:2.3;
     const chase=b.wave?40:14;
     if(b.nest){}
-    else if(d<chase){const to=flat(tmp.copy(wp).sub(b.g.position));b.f.lerp(to,1-Math.exp(-4*dt));speed=d>reach-.4?(b.boss?2.6:3.4)*(isNight()?1.15:1):0;}
+    else if(d<chase){const to=flat(tmp.copy(wp).sub(b.g.position));b.f.lerp(to,1-Math.exp(-4*dt));speed=d>reach-.4?(b.boss?2.6:3.4)*(isNight()?1.15:1)*(b.spd||1):0;}
     else if(b.wave){const to=flat(tmp.set(-b.p.x,0,-b.p.z));b.f.lerp(to,1-Math.exp(-2*dt));}
     else b.f.applyAxisAngle(UP,Math.sin(t*.5+b.ph)*dt);
     flat(b.f);
     if(speed){moveActor(b.p,b.f,speed*dt,b.boss?1.8:.8);const r=Math.hypot(b.p.x,b.p.z);if(r<WALL+1.6){b.p.multiplyScalar((WALL+1.6)/r);}}
     orient(b.g,b.p,b.f,walkH(b.p.x,b.p.z));
-    b.body.position.y=Math.sin(t*3+b.ph)*.15;b.body.rotation.y+=dt*.6;
+    if(b.fly){const dive=d<reach+3?Math.max(0,1-(reach+3-d)/3):1;b.g.position.y+=b.fly*dive+Math.sin(t*1.3+b.ph)*.6;}
+    b.ph2=(b.ph2||0)+dt*(speed?8:2);
+    if(b.legs&&!b.spin)b.legs.forEach((l,i)=>{if(b.kind==='yilan'){l.position.x=Math.sin(t*3-i*.6)*.35;l.position.y=1.2+Math.cos(t*2-i*.5)*.15;}else l.rotation.x=Math.sin(b.ph2+(i%2?Math.PI:0)+(i>1?Math.PI:0))*.5*(speed?1:.15);});
+    if(b.arms)b.arms.forEach((a,i)=>{a.rotation.x=b.cool>.9?-1.6+(1.8-b.cool)*1.5:Math.sin(b.ph2*.5+i*Math.PI)*.2;});
+    if(b.wings)b.wings.forEach((w,i)=>{w.rotation.z=Math.sin(t*3+b.ph)*.4*(i?1:-1);});
+    b.body.position.y=b.spin?Math.sin(t*3+b.ph)*.15:Math.abs(Math.sin(b.ph2))*.05;if(b.spin)b.body.rotation.y+=dt*.6;
     b.squash=Math.max(0,(b.squash||0)-dt*5);b.body.scale.set(1+b.squash*.3,1-b.squash*.3,1+b.squash*.3);b.core.scale.setScalar(1+Math.sin(t*5+b.ph)*.04);
-    b.core.material.emissive.set(b.flash>0?'#ffffff':'#5a0a3a');
+    if(b.emis===undefined)b.emis=b.core.material.emissive.getHex();b.core.material.emissive.setHex(b.flash>0?0xffffff:b.emis);
     b.hpS.scale.x=1.4*Math.max(0,b.hp/b.max);b.hpS.visible=b.hp<b.max||b.boss;
     if(d<reach&&b.cool<=0&&hurtCool<=0){
-      b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=(b.boss?14:mounted?4:7);sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
+      b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=Math.round((b.boss?14:mounted?4:7)*(b.dmg||1));sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
       if(hp<=0){hp=100;mounted=false;$('mnt').textContent='Bin';pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
     }
   }
@@ -1458,15 +1897,17 @@ boot();
 $('load').style.display='none';$('go').style.display='inline-block';
 $('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();initAudio();onStart();});
 function onStart(){
-  if(SET.q==='low')setQuality('low');applyCape();ensureDaily();
+  if(SET.q==='low')setQuality('low');ensureDaily();ensurePeriods();applyLook();
   if(st.qi>=QUESTS.length)restoreTree(false);
   try{const a=JSON.parse(localStorage.getItem('otherwise-arena')||'null'),w=a&&a.wins|0;if(st.arenaSeen<0)st.arenaSeen=w||0;else if(w>st.arenaSeen){const d=w-st.arenaSeen;st.arenaSeen=w;setTimeout(()=>{toast('Arenada '+d+' zafer kazandın!',2600);ev('arena',d);},1500);}}catch(e){}
   const q=curQ();if(q.start)q.start();
   const ci=CH.filter(c=>c.at<=Math.min(st.qi,QUESTS.length)).length-1;
   if(ci>st.chSeen)setTimeout(()=>story(ci),600);else toast('Tekrar hoş geldin, Muhafız. Görevin üstte, hedef haritada ★.',3200);
   const dr=dailyReward();if(dr)setTimeout(()=>toast(dr,3400),900);
+  if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
+if(/[?&]test\b/.test(location.search))window.OW={st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF};
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);
 }
