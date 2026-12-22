@@ -2,6 +2,14 @@
 
 Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldız Pars'la binicilik ve kombo savaş, Gen Laboratuvarı'nda tür tasarımı, yapay zekâ ordularına karşı arena ve adaya Çürüme istilası.
 
+## v0.6: eğitim, müzik, kayıt yedeği, ebeveyn ayarı, PC kontrolleri
+
+- **Eğitim:** ilk kez oynayana 6 kısa adım (yürü, kamera, kombo, Pars'ı çağır, bin, görevler). Geçilebilir, Menü'den yeniden oynanır. Eski kayıtlarda çıkmaz.
+- **Müzik:** tarayıcıda sentezlenen 3 tema: ada (sakin), istila (hızlı davul) ve ay canavarı / Haftanın Devi (ağır tomlar). Menü'de müzik ve efekt sesleri ayrı açılıp kapanır.
+- **Kayıt yedeği:** ana sayfada ve Menü'de ilerlemeyi kod ya da dosya olarak dışa aktar, başka tarayıcıda içe aktar. Tarayıcıdan kalıcı depolama izni istenir. Hiçbir şey sunucuya gitmez.
+- **Ebeveyn ayarı:** günlük süre sınırı (30 / 45 / 60 / 90 / 120 dk). Ada, Gen Laboratuvarı ve arena birlikte sayılır, 5 dakika kala uyarı, süre dolunca oyun kaydedip durur, ertesi gün açılır. Değiştirmek için çarpma sorusu ya da isteğe bağlı 4 haneli ebeveyn şifresi (GDD §3.6).
+- **PC:** fareyle sürükle kamera, sol tık saldırı, tekerlekle yakınlaşma, C Pars, J/Tab görevler, K etkinlik, U yükselt, H yardım, Esc menü ya da pencereyi kapat. Masaüstünde tuş ipuçları düğmelerin altında görünür, Eğim düğmesi gizlenir.
+
 ## v0.5: haftalık ve aylık içerik, aylık etkinlikler, canavarlar, yeni dünya
 
 - **Haftalık görevler:** her pazartesi tarihe göre 5 görev (biri her zaman Haftanın Devi avı) ve haftalık sandık. Kaçırılan hafta için ceza yok.

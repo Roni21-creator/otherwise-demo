@@ -90,7 +90,7 @@
   const clampTraits = d => S.TRAITS.forEach(t => { d[t] = Math.min(d[t] || 0, S.maxLevel(d.template, t)); });
   const legendDesign = k => Object.assign(clone(LEGENDS[k].d), { legend: k });
 
-  function save() { try { localStorage.setItem("otherwise-genelab", JSON.stringify(st)); localStorage.setItem(WKEY, JSON.stringify({ oz: st.oz, samples: st.samples })); } catch (e) { /* storage off */ } }
+  function save() { if (window.OWGuard && OWGuard.importing) return; try { localStorage.setItem("otherwise-genelab", JSON.stringify(st)); localStorage.setItem(WKEY, JSON.stringify({ oz: st.oz, samples: st.samples })); } catch (e) { /* storage off */ } }
   function set(fn) { fn(); renderLab(); save(); }
 
   /* ---------- lab ---------- */
