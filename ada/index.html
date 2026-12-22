@@ -69,6 +69,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #rot button{margin-top:20px;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:transparent}
 #quest{pointer-events:auto;max-width:min(330px,48vw);white-space:normal;text-align:left;border-color:rgba(255,181,71,.55);cursor:pointer;color:var(--ink);font:700 12px system-ui,sans-serif;line-height:1.25}
 #quest em{font-style:normal;color:var(--amber);display:block;font-size:11px;letter-spacing:.04em}
+#daily{pointer-events:auto;border-color:rgba(63,240,208,.55);cursor:pointer;color:var(--ink);font:700 12px system-ui,sans-serif;line-height:1.25;text-align:left}#daily em{font-style:normal;color:var(--teal);display:block;font-size:11px;letter-spacing:.04em}
 #qbtn{pointer-events:auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--amber);background:rgba(10,8,34,.7);font-size:14px}
 #mm{position:fixed;left:auto;bottom:auto;inset:auto;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 56px);width:112px;height:112px;border-radius:50%;border:1px solid rgba(167,123,255,.5);background:rgba(10,8,34,.55);pointer-events:none}
 #pulse{border-color:var(--amber);background:rgba(90,60,10,.78)}
@@ -84,6 +85,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .nm{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:11px;font-weight:800;color:var(--amber);text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);display:none;will-change:transform}
 .nm.ask{color:#fff}.nm.ask::before{content:"! ";color:var(--amber)}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(10,0,40,.55));opacity:0;transition:opacity 2s}
+#hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 50%,rgba(200,0,40,.5));opacity:0;transition:opacity .4s}
+#dlg h3{font-size:16px;color:var(--amber)}
 @media (orientation:portrait) and (max-width:900px){body:not(.portrait-ok) #rot{display:grid}}
 @media (orientation:landscape) and (max-height:520px){
  #hud{gap:4px}.chip{padding:3px 9px;font-size:12px}.bar{width:110px;height:6px}
@@ -110,7 +113,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <li>Surların dışında <b>Çürüme</b> dolaşıyor. Şehrin içi güvenli.</li>
 <li>Şehirde <b>Gen Laboratuvarı</b>'na gir, tür tasarla. <b>Savaş Kapısı</b>'ndan arenaya geç ya da istilayı başlat.</li>
 <li>Başında <b style="color:var(--amber)">!</b> olan elfler görev ya da istek verir. Muhtar Aelira görev zincirini başlatır, üstteki <b>Görevler</b> tuşu listeyi açar.</li>
-<li>Binalara yaklaş: kristal topla, takas yap, türlerini besle, binaları yükselt. Gece Çürüme daha güçlü ama daha çok Öz bırakır.</li>
+<li>Hikâyeyi takip et: 7 bölüm, Işık Ağacı'nı kurtaran üç Işık Parçası. Her gün 3 yeni günlük görev ve bir günlük sandık var.</li>
+<li>Binalara yaklaş: kristal topla, takas yap, binaları yükselt. Sur yükselince kuleler Çürüme'ye daha sert ateş eder.</li>
 </ul>
 <p id="load">Yükleniyor…</p>
 <p id="err">Bu tarayıcıda 3D açılamadı. Safari ya da Chrome'un güncel sürümünü dene.</p>
@@ -120,9 +124,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="hud">
   <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="qbtn">Görevler</button><button id="menu">Menü</button></div>
   <div class="row"><span class="chip"><span class="lab">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip">Kristal <i id="cr">0</i></span><span class="chip">Biyo-alaşım <u id="al">0</u></span><span class="chip" id="clk">Gündüz</span></div>
-  <div class="row"><button class="chip" id="quest"></button></div>
+  <div class="row"><button class="chip" id="quest"></button><button class="chip" id="daily"></button></div>
 </div>
-<div id="vig"></div><canvas id="mm" width="224" height="224"></canvas><div id="wave"></div>
+<div id="vig"></div><div id="hurt"></div><canvas id="mm" width="224" height="224"></canvas><div id="wave"></div>
 <div id="toast"></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="acts"><button id="act">…</button><button id="act2">…</button></div>
@@ -432,7 +436,7 @@ const PORTAL={x:WALL+9,z:0};
 PORTAL.g.rotation.y=Math.PI/2;colliders.push({x:PORTAL.x,z:PORTAL.z-2.7,r:.6},{x:PORTAL.x,z:PORTAL.z+2.7,r:.6});
 
 // ---------- elf citizens ----------
-const LINES=['Hoş geldin, Muhafız!','Surlar sağlam, Çürüme içeri giremez.','Kuluçkahane bugün iki yumurta verdi.','Gen Laboratuvarı\'nda yeni bir tür tasarla!','Savaş Kapısı doğu kapının hemen dışında.','Işık Ağacı bu gece çok parlak.','Yıldız Pars ne kadar büyümüş!','Komşu adalar bu akşam yaklaşıyor.','Kristal Ocağı yeni bir damar buldu.','Pazar yarın yine kurulacak.','Çürüme istilasında yanında olacağız.','Elf Salonu seviye 12 oldu, kutlarız!'];
+const LINES=['Hoş geldin, Muhafız!','Surlar sağlam, Çürüme içeri giremez.','Kuluçkahane bugün iki yumurta verdi.','Gen Laboratuvarı\'nda yeni bir tür tasarla!','Savaş Kapısı doğu kapının hemen dışında.','Işık Ağacı bu gece çok parlak.','Yıldız Pars ne kadar büyümüş!','Komşu adalar bu akşam yaklaşıyor.','Kristal Ocağı yeni bir damar buldu.','Pazar yarın yine kurulacak.','Çürüme istilasında yanında olacağız.','Elf Salonu büyüdükçe şehir de büyüyor!','Büyükannem Çürüme\'den önce Gök Denizi\'nin masmavi olduğunu anlatırdı.','Işık Ağacı\'nın kalbinde eski bir ışık uyur, derler.','Lumora eski dilde "parlayan yuva" demek.','Eskiden yedi Muhafız varmış. Şimdi bir tek sen kaldın.','Kuleler ateş edince kendimi güvende hissediyorum.','Meteor taşları kristalden yapılmış, toplamayı unutma!','Hazine sandıkları eski Muhafızlardan kalmış, derler.','Şehir çok mutlu olunca Işık Festivali başlar!'];
 const elves=[];
 const ROLES=[
  {id:'muhtar',name:'Muhtar Aelira',x:-4.6,z:-4.4,robe:'#c08a3a',hair:'#f0f0f0'},
@@ -662,7 +666,9 @@ const WKEY='otherwise-wallet',IKEY='otherwise-island';
 const wallet={oz:1850,samples:16};
 try{const w=JSON.parse(localStorage.getItem(WKEY)||'null');if(w&&typeof w.oz==='number')Object.assign(wallet,{oz:w.oz|0,samples:w.samples|0});}catch(e){}
 const BLV0={hall:12,lab:10,hatch:11,market:9,mine:8,tree:12,wall:9,portal:7};
-const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0};
+const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0};
+const SET={mute:false,q:'auto'};try{Object.assign(SET,JSON.parse(localStorage.getItem('otherwise-settings')||'{}'));}catch(e){}
+const saveSet=()=>{try{localStorage.setItem('otherwise-settings',JSON.stringify(SET));}catch(e){}};
 let hp=100,mounted=false,hurtCool=0,summoned=false;pars.visible=false;
 const pN=new V(0,0,WALL+6),camF=new V(0,0,-1),head=new V(0,0,-1);
 const parsN=new V(),parsF=new V(0,0,-1);
@@ -674,7 +680,8 @@ const parsDmg=()=>12+st.plv*2.4;
 const parsSpeed=()=>12+Math.min(8,st.plv*.15);
 function boot(){
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null');if(s){Object.assign(st,{slv:s.slv||st.slv,sxp:s.sxp|0,plv:s.plv||st.plv,waves:s.waves|0});
-    for(const k of ['cry','alloy','qi','qp','rep','happy','days','mineAt','feedAt','treeAt','fishAt','clock'])if(typeof s[k]==='number')st[k]=s[k];
+    for(const k of ['cry','alloy','qi','qp','rep','happy','days','mineAt','feedAt','treeAt','fishAt','clock','chSeen','arenaSeen','festAt'])if(typeof s[k]==='number')st[k]=s[k];
+    if(s.stats&&typeof s.stats==='object')st.stats=s.stats;if(Array.isArray(s.ach))st.ach=s.ach;if(s.dq&&Array.isArray(s.dq.list))st.dq=s.dq;if(typeof s.cape==='string'&&CAPES[s.cape])st.cape=s.cape;
     if(typeof s.day==='string')st.day=s.day;if(s.blv&&typeof s.blv==='object')for(const k in BLV0)if(typeof s.blv[k]==='number')st.blv[k]=s.blv[k];
     if(Array.isArray(s.pos))pN.fromArray(s.pos);}}catch(e){}
   buildings.forEach(b=>{if(st.blv[b.kind])b.lv=st.blv[b.kind];});
@@ -686,7 +693,7 @@ function boot(){
   updHud();updQuest();
 }
 function save(){
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
@@ -705,7 +712,7 @@ function toast(s,ms=2200,imp=ms>=3000){ // long messages are important: they que
 function gainXp(x){
   if(st.slv>=MAXLV)return;st.sxp+=x;let up=false;
   while(st.slv<MAXLV&&st.sxp>=xpNeed(st.slv)){st.sxp-=xpNeed(st.slv);st.slv++;up=true;}
-  if(up){toast('Biyo-mızrak seviye '+st.slv+'!');burst(warden.position.clone().add(new V(0,2,0)),'#5ffff0',40,8);}
+  if(up){sfx('up');toast('Biyo-mızrak seviye '+st.slv+'!');burst(warden.position.clone().add(new V(0,2,0)),'#5ffff0',40,8);}
   updHud();
 }
 
@@ -746,7 +753,7 @@ $('tilt').addEventListener('click',toggleTilt);
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').style.display='none';}if(e.pointerId===look.id)look.id=null;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('gesturestart',e=>e.preventDefault());
-$('menu').addEventListener('click',()=>{save();location.href='../';});
+$('menu').addEventListener('click',()=>openMenu());
 
 function toggleMount(){
   if(!summoned){toast('Önce yukarıdan kankayı çağır');return;}
@@ -782,7 +789,8 @@ function startMove(i){
 }
 function hurtBlight(b,dmg,crit,from,push){
   b.hp-=dmg;b.flash=.18;b.squash=1;
-  if(push)moveActor(b.p,flat(b.g.position.clone().sub(from)),push*(b.boss?.3:1),.8,false);
+  sfx(crit?'crit':'hit');
+  if(push&&!b.nest)moveActor(b.p,flat(b.g.position.clone().sub(from)),push*(b.boss?.3:1),.8,false);
   const hp0=b.g.position.clone().add(new V(0,b.boss?3:1.2,0));
   burst(hp0,crit?'#ffcf7a':'#ff7aa0',crit?22:12,crit?8:5);dmgNum(hp0,dmg,crit);
   if(b.hp<=0){
@@ -791,6 +799,7 @@ function hurtBlight(b,dmg,crit,from,push){
     wallet.oz+=oz;st.alloy+=al;if(b.nest)st.cry+=2;gainXp((b.boss||b.nest?300:6)+Math.round(b.max/8));
     toast((b.nest?'Çürüme Yuvası yok edildi! +2 Kristal':b.boss?'Çürüme Devi arındırıldı!':'Çürüme arındırıldı!')+' +'+oz+' Öz'+(al?' · +'+al+' Biyo-alaşım':'')+(nightK>1?' (gece bonusu)':''));updHud();
     ev('purify');if(isNight())ev('nightkill');
+    if(b.nest)ev('nest');
     if(b.nest){setTimeout(()=>{scene.remove(b.g);const i=blights.indexOf(b);if(i>=0)blights.splice(i,1);},100);nest=null;}
   }
 }
@@ -853,29 +862,45 @@ function renderPanel(){
 }
 $('pup').addEventListener('click',()=>{
   const c=parsCost(st.plv);if(wallet.oz<c.oz||wallet.samples<c.samples||st.plv>=MAXLV)return;
-  wallet.oz-=c.oz;wallet.samples-=c.samples;st.plv++;updHud();renderPanel();save();toast('Yıldız Pars seviye '+st.plv+'!');
+  wallet.oz-=c.oz;wallet.samples-=c.samples;st.plv++;updHud();renderPanel();save();sfx('up');toast('Yıldız Pars seviye '+st.plv+'!');
   burst(pars.position.clone().add(new V(0,2,0)),'#ffcf7a',40,7);
 });
 
 // ---------- invasion: an AI army marches on the city ----------
 let wave=null;
+// each invasion is a bit bigger than the last; every third one is a great invasion with two giants
 function startWave(){
   if(wave)return;
+  const lv=st.waves,great=lv%3===2,n=8+Math.min(8,lv),bosses=great?2:1;
   const a0=Math.PI/2+(Math.random()-.5)*1.2;const list=[];
-  for(let k=0;k<9;k++){const b=mkBlight(k===8);const a=a0+(Math.random()-.5)*.7,r=RI-6-Math.random()*4;
-    b.p.set(Math.cos(a)*r,0,Math.sin(a)*r);b.max=k===8?900+st.slv*20:70+st.slv*3;b.hp=b.max;b.wave=true;b.boss=k===8;blights.push(b);list.push(b);}
-  wave={list,t:0};$('wave').style.display='block';toast('Çürüme istilası! Ordu adanın kenarından geliyor. Kankanı çağır!',3000);
+  for(let k=0;k<n+bosses;k++){const boss=k>=n,b=mkBlight(boss);const a=a0+(Math.random()-.5)*.8,r=RI-6-Math.random()*4;
+    b.p.set(Math.cos(a)*r,0,Math.sin(a)*r);b.max=boss?Math.round((900+st.slv*20)*(1+lv*.15)):Math.round((70+st.slv*3)*(1+lv*.08));b.hp=b.max;b.wave=true;b.boss=boss;blights.push(b);list.push(b);}
+  wave={list,t:0,lv,great};$('wave').style.display='block';sfx('horn');
+  toast((great?'BÜYÜK İSTİLA! İki Çürüme Devi geliyor!':'Çürüme istilası '+(lv+1)+'! Ordu adanın kenarından geliyor.')+' Kankanı çağır, kuleler de ateş edecek!',3400);
 }
 function updWave(dt){
   if(!wave)return;wave.t+=dt;
   const left=wave.list.filter(b=>!b.dead).length;
-  $('wave').textContent=`İstila: ${left}/${wave.list.length} Çürüme kaldı`;
+  $('wave').textContent=`${wave.great?'Büyük istila':'İstila '+(wave.lv+1)}: ${left}/${wave.list.length} Çürüme kaldı`;
   if(!left){
+    const lv=wave.lv,r={oz:200+lv*50,samples:4,cry:1+Math.floor(lv/2)+(wave.great?3:0)};
     wave.list.forEach(b=>{scene.remove(b.g);blights.splice(blights.indexOf(b),1);});
-    wave=null;st.waves++;wallet.oz+=200;wallet.samples+=4;st.happy=Math.min(100,st.happy+10);ev('wave');updHud();save();$('wave').style.display='none';
-    toast('İstila püskürtüldü! +200 Öz, +4 gen örneği. Elfler seni alkışlıyor.',3600);
+    wave=null;st.waves++;give(r);st.happy=Math.min(100,st.happy+10);ev('wave');updHud();save();$('wave').style.display='none';sfx('win');
+    toast('İstila püskürtüldü! +'+costTxt(r)+'. Elfler seni alkışlıyor.',3600);
     for(let k=0;k<6;k++)setTimeout(()=>burst(new V((Math.random()-.5)*20,8+Math.random()*6,(Math.random()-.5)*20),['#5ffff0','#ffcf7a','#c9a2ff'][k%3],60,9),k*250);
   }
+}
+// during an invasion the city towers shoot Blight near the wall (stronger with the wall's level)
+const beams=[...Array(8)].map(()=>{const g=new THREE.BufferGeometry().setFromPoints([new V(),new V()]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:'#5ffff0',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));l.visible=false;l.frustumCulled=false;scene.add(l);return {l,t:0};});
+let towerT=0;
+function updTowers(dt){
+  for(const b of beams){if(b.t>0){b.t-=dt;b.l.material.opacity=Math.max(0,b.t/.25);if(b.t<=0)b.l.visible=false;}}
+  towerT-=dt;if(towerT>0||!wave)return;towerT=1.3; // towers only fire during an invasion
+  TOWERS.forEach((tp,i)=>{let best=null,bd=11;
+    for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-tp.x,b.p.z-tp.z);if(d<bd){bd=d;best=b;}}
+    if(!best)return;const bm=beams[i],pa=bm.l.geometry.attributes.position;
+    pa.setXYZ(0,tp.x,6.2,tp.z);pa.setXYZ(1,best.g.position.x,best.g.position.y+(best.boss||best.nest?2.5:1),best.g.position.z);pa.needsUpdate=true;bm.l.visible=true;bm.t=.25;
+    hurtBlight(best,Math.round(14+st.blv.wall*3),false,tp,0);});
 }
 
 // ---------- context actions (talk, enter lab, battle gate, take gene sample) ----------
@@ -904,7 +929,15 @@ const give=r=>{wallet.oz+=r.oz||0;st.cry+=r.cry||0;st.alloy+=r.alloy||0;wallet.s
 const costTxt=c=>[c.oz&&c.oz+' Öz',c.cry&&c.cry+' Kristal',c.alloy&&c.alloy+' Biyo-alaşım',c.samples&&c.samples+' gen örneği'].filter(Boolean).join(' + ');
 const npcOf=id=>elves.find(e=>e.role&&e.role.id===id);
 
-// quests: a story chain from the village head, then endless patrol tasks
+// ---------- story: chapters told on cards, a quest chain that follows them ----------
+const CH=[
+ {n:'Bölüm 1 · Uyanış',at:0,txt:'Yüzen ada Lumora, Gök Denizi\'nin üstünde süzülür. Ama aşağıdan Çürüme yükseliyor: dokunduğu her şeyin ışığını söndüren kara bir sis. Sen adanın son Muhafızısın. Muhtar Aelira seni bekliyor.'},
+ {n:'Bölüm 2 · Kankanın Bağı',at:4,txt:'Yıldız Pars seninle büyüdü. Elfler, Muhafız ile Pars birlikte koşarken Çürüme\'nin geri çekildiğini anlatır. Şimdi bu bağı sınama zamanı.'},
+ {n:'Bölüm 3 · Şehri Büyüt',at:7,txt:'Güçlü bir Muhafız tek başına yetmez. Şehir büyürse surlar sağlamlaşır, kuleler daha sert ateş eder, elfler umutlanır. Aelira, Fenno ve Lysa yardımını bekliyor.'},
+ {n:'Bölüm 4 · Gecenin Sırrı',at:11,txt:'Geceleri Çürüme hızlanıyor. Ama Yüzbaşı Kaelen bir sır biliyor: karanlıkta arındırılan Çürüme ışığa döner ve daha çok Öz bırakır.'},
+ {n:'Bölüm 5 · Büyük İstila',at:12,txt:'Gözcüler adanın kenarında kara bir ordu gördü. Çürüme Devi bütün gücüyle şehre yürüyor. Kaelen doğu kapıda seni bekliyor. Kuleler de seninle savaşacak.'},
+ {n:'Bölüm 6 · Üç Işık Parçası',at:13,txt:'İstila püskürtüldü ama Işık Ağacı\'nın kalbi çatlamış. Onu iyileştirmek için üç Işık Parçası gerek: biri Çürüme Yuvası\'nda, biri arenanın şampiyonlarında, biri gecenin karanlığında.'},
+ {n:'Son · Işık Geri Döndü',at:17,txt:'Üç parça Işık Ağacı\'nın kalbine yerleşti. Ada yeniden parlıyor, elfler şarkı söylüyor. Ama Gök Denizi\'nde başka adalar da var... Muhafızın işi bitmez: her gün yeni günlük görevler ve devriyeler seni bekliyor.'}];
 const QUESTS=[
  {t:'Muhtar Aelira ile konuş',ev:'talk_muhtar',n:1,r:{oz:30},npc:'muhtar',tip:'Elf Salonu\'nun önünde bekliyor.'},
  {t:'5 Öz tohumu topla',ev:'seed',n:5,r:{oz:40},tip:'Surların dışındaki amber ışıklar.'},
@@ -913,12 +946,16 @@ const QUESTS=[
  {t:'Yıldız Pars\'la 150 m koş',ev:'ride',n:150,r:{oz:50},tip:'Önce yukarıdan kankanı çağır, sonra Bin.'},
  {t:'6 Çürüme arındır',ev:'purify',n:6,r:{oz:60,alloy:3},tip:'Arındırılan Çürüme Biyo-alaşım bırakabilir.'},
  {t:'Darbe yeteneğiyle 4 Çürüme vur',ev:'pulsehit',n:4,r:{cry:2},tip:'Darbe tuşu çevrendeki herkesi iter (Q).'},
- {t:'Muhtar\'la bir binayı yükselt',ev:'upgrade',n:1,r:{oz:80},npc:'muhtar',tip:'Binalar Elf Salonu\'nun seviyesini geçemez.'},
+ {t:'Muhtar\'la bir binayı yükselt',ev:'upgrade',n:1,r:{oz:80},npc:'muhtar',tip:'Binalar Elf Salonu\'nun seviyesini geçemez. Sur yükselince kuleler güçlenir.'},
  {t:'Tüccar Fenno ile takas yap',ev:'trade',n:1,r:{alloy:2},npc:'tuccar',tip:'Pazar şehrin güneyinde.'},
  {t:'Bakıcı Lysa ile türlerini besle',ev:'feed',n:1,r:{samples:2},npc:'bakici',tip:'Kuluçkahane\'nin yanında.'},
  {t:'Bir elfin isteğini karşıla',ev:'request',n:1,r:{oz:60},tip:'Başında ! olan elfleri ara.'},
  {t:'Gece bir Çürüme arındır',ev:'nightkill',n:1,r:{cry:2},tip:'Gece Çürüme hızlanır ama 1,5 kat Öz bırakır.'},
- {t:'Yüzbaşı Kaelen ile istilayı püskürt',ev:'wave',n:1,r:{oz:200,cry:3},npc:'yuzbasi',tip:'Kaelen doğu kapıda. Savaş Kapısı da istilayı başlatır.'}];
+ {t:'Yüzbaşı Kaelen ile istilayı püskürt',ev:'wave',n:1,r:{oz:200,cry:3},npc:'yuzbasi',tip:'Kaelen doğu kapıda. Savaş Kapısı da istilayı başlatır.'},
+ {t:'Çürüme Yuvası\'nı yok et (1. Işık Parçası)',ev:'nest',n:1,r:{cry:3,alloy:3},tip:'Yuva adada belirdi: haritadaki kırmızı halka.',start:()=>spawnNest(true)},
+ {t:'Arenada bir savaş kazan (2. Işık Parçası)',ev:'arena',n:1,r:{oz:120,samples:2},tip:'Savaş Kapısı\'ndan ordu arenasına geç ve kazan.',where:()=>new V(PORTAL.x,0,PORTAL.z)},
+ {t:'Gece 3 Çürüme arındır (3. Işık Parçası)',ev:'nightkill',n:3,r:{cry:3},tip:'Gece olunca surların dışına çık.'},
+ {t:'Üç parçayı Işık Ağacı\'na götür',ev:'tree',n:1,r:{oz:300,cry:5,alloy:5},tip:'Şehrin tam ortasındaki Işık Ağacı.',where:()=>new V(0,0,2.5)}];
 const PATROL=[
  {t:'Devriye: 8 Çürüme arındır',ev:'purify',n:8,r:{oz:90,alloy:2}},
  {t:'Devriye: 6 Öz tohumu topla',ev:'seed',n:6,r:{oz:60}},
@@ -927,38 +964,98 @@ const PATROL=[
  {t:'Devriye: 2 kez kristal çıkar',ev:'mine',n:2,r:{oz:70}},
  {t:'Devriye: Pars\'la 300 m koş',ev:'ride',n:300,r:{oz:70}},
  {t:'Devriye: 2 elfin isteğini karşıla',ev:'request',n:2,r:{oz:80,cry:1}},
- {t:'Devriye: Kayıp bir elfi kurtar',ev:'rescue',n:1,r:{oz:90,samples:1}}];
+ {t:'Devriye: Bir istilayı püskürt',ev:'wave',n:1,r:{oz:150,cry:2}}];
+// daily tasks: 3 a day, picked from the date. Nothing is lost by skipping a day.
+const DAILY=[
+ {t:'10 Çürüme arındır',ev:'purify',n:10,r:{oz:80}},{t:'8 Öz tohumu topla',ev:'seed',n:8,r:{oz:60}},
+ {t:'3 gen örneği al',ev:'sample',n:3,r:{cry:1}},{t:'2 kez kristal çıkar',ev:'mine',n:2,r:{oz:60}},
+ {t:'Pazar\'da takas yap',ev:'trade',n:1,r:{alloy:1}},{t:'Türlerini besle',ev:'feed',n:1,r:{samples:1}},
+ {t:'Bir elfin isteğini karşıla',ev:'request',n:1,r:{oz:50}},{t:'Pars\'la 250 m koş',ev:'ride',n:250,r:{oz:60}},
+ {t:'Darbe ile 5 Çürüme vur',ev:'pulsehit',n:5,r:{cry:1}},{t:'Arenada bir savaş kazan',ev:'arena',n:1,r:{oz:80}},
+ {t:'2 ışıltı balığı yakala',ev:'fish',n:2,r:{oz:40}},{t:'Gece 2 Çürüme arındır',ev:'nightkill',n:2,r:{cry:1}},
+ {t:'Bir sandık aç',ev:'chest',n:1,r:{oz:50}},{t:'Bir binayı yükselt',ev:'upgrade',n:1,r:{alloy:2}}];
+const DCHEST={oz:150,cry:2,alloy:2};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+function ensureDaily(){
+  const k=today();if(st.dq&&st.dq.day===k)return;
+  let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;const pick=[];
+  while(pick.length<3){h=(h*1103515245+12345)>>>0;const i=h%DAILY.length;if(!pick.includes(i))pick.push(i);}
+  st.dq={day:k,list:pick.map(i=>({i,p:0})),chest:false};
+}
+// achievements: cosmetic cape colours and small rewards
+const CAPES={mor:['Mor','#5b2fa0'],altin:['Altın','#c08a1a'],kizil:['Kızıl','#a02040'],turkuaz:['Turkuaz','#1a9e8c'],pembe:['Pembe','#c0508a'],gece:['Gece','#1a1850'],isik:['Işık','#e8f0ff']};
+const ACH=[
+ {id:'a1',t:'Arındırıcı',d:'50 Çürüme arındır',s:'purify',n:50,cape:'altin'},
+ {id:'a2',t:'Çürüme Avcısı',d:'250 Çürüme arındır',s:'purify',n:250,cape:'kizil'},
+ {id:'a3',t:'Kale Muhafızı',d:'3 istila püskürt',s:'wave',n:3,r:{oz:200,cry:2}},
+ {id:'a4',t:'Kurtarıcı',d:'3 kayıp elfi kurtar',s:'rescue',n:3,cape:'turkuaz'},
+ {id:'a5',t:'Rüzgâr Binicisi',d:'Pars\'la 1000 m koş',s:'ride',n:1000,r:{cry:3}},
+ {id:'a6',t:'Mimar',d:'8 kez bina yükselt',s:'upgrade',n:8,r:{alloy:5}},
+ {id:'a7',t:'Elflerin Dostu',d:'10 elfin isteğini karşıla',s:'request',n:10,cape:'pembe'},
+ {id:'a8',t:'Sadık Muhafız',d:'7 farklı gün oyna',s:'days',n:7,cape:'gece'},
+ {id:'a9',t:'Balıkçı',d:'10 ışıltı balığı yakala',s:'fish',n:10,r:{oz:100}},
+ {id:'a10',t:'Hazine Avcısı',d:'5 sandık aç',s:'chest',n:5,r:{cry:3}},
+ {id:'a11',t:'Günlük Kahraman',d:'5 günlük sandık aç',s:'dchest',n:5,r:{oz:300}},
+ {id:'a12',t:'Lumora\'nın Işığı',d:'Hikâyeyi bitir',s:'story',n:1,cape:'isik'}];
+const statOf=s=>s==='days'?st.days:s==='story'?(st.qi>=QUESTS.length?1:0):(st.stats[s]||0);
+function checkAch(){
+  for(const a of ACH){if(st.ach.includes(a.id)||statOf(a.s)<a.n)continue;st.ach.push(a.id);if(a.r)give(a.r);
+    sfx('ach');toast('Başarım: '+a.t+'! '+(a.cape?'Yeni pelerin: '+CAPES[a.cape][0]+' (Menü)':'+'+costTxt(a.r)),3400);updHud();save();}
+}
 const curQ=()=>st.qi<QUESTS.length?QUESTS[st.qi]:PATROL[st.rep%PATROL.length];
 const questNpc=()=>curQ().npc||null;
 function ev(type,n=1){
-  const q=curQ();if(q.ev!==type)return;
-  st.qp+=n;if(st.qp>=q.n){give(q.r);burst(warden.position.clone().add(new V(0,2.4,0)),'#ffcf7a',50,8);
-    toast('Görev tamam: '+q.t+' · +'+costTxt(q.r),3200);st.qp=0;if(st.qi<QUESTS.length)st.qi++;else st.rep++;
-    if(st.qi===QUESTS.length&&type!=='rescue'&&q===QUESTS[QUESTS.length-1])setTimeout(()=>toast('Hikâye görevleri bitti! Artık her gün yeni devriye görevleri var.',3400),3400);updHud();save();}
-  updQuest();
+  st.stats[type]=(st.stats[type]||0)+n;
+  ensureDaily();
+  for(const x of st.dq.list){const D=DAILY[x.i];if(D.ev!==type||x.p>=D.n)continue;x.p=Math.min(D.n,x.p+n);
+    if(x.p>=D.n){give(D.r);sfx('quest');toast('Günlük görev tamam: '+D.t+' · +'+costTxt(D.r),3000);
+      if(st.dq.list.every(y=>y.p>=DAILY[y.i].n))setTimeout(()=>toast('Bugünün 3 görevi bitti! Görevler\'den günlük sandığı aç.',3200),200);updHud();save();}}
+  const q=curQ();
+  if(q.ev===type){st.qp+=n;if(st.qp>=q.n){give(q.r);burst(warden.position.clone().add(new V(0,2.4,0)),'#ffcf7a',50,8);sfx('quest');
+    toast('Görev tamam: '+q.t+' · +'+costTxt(q.r),3200);st.qp=0;if(st.qi<QUESTS.length){st.qi++;if(st.qi===QUESTS.length)restoreTree(true);startQuest();}else st.rep++;updHud();save();}}
+  updQuest();checkAch();
 }
-function updQuest(){const q=curQ(),p=Math.min(q.n,Math.floor(st.qp));
-  $('quest').innerHTML=`<em>${st.qi<QUESTS.length?'GÖREV '+(st.qi+1)+'/'+QUESTS.length:'DEVRİYE'}</em>${q.t} · ${p}/${q.n}`;}
+function startQuest(){const q=curQ();if(q.start)q.start();const c=CH.findIndex(c=>c.at===st.qi);if(c>=0&&c>st.chSeen)setTimeout(()=>story(c),1200);}
+function story(c){st.chSeen=Math.max(st.chSeen,c);save();sfx('story');
+  dlg(CH[c].n,'Lumora\'nın hikâyesi',`<p class="say" style="font-size:16px;line-height:1.5">${CH[c].txt}</p><button class="sb" data-a="ok">${c===CH.length-1?'Maceraya devam':'Göreve başla'}</button>`,()=>$('dlg').style.display='none');}
+function updQuest(){const q=curQ(),p=Math.min(q.n,Math.floor(st.qp));ensureDaily();
+  const ch=CH.filter(c=>c.at<=st.qi).pop();
+  $('quest').innerHTML=`<em>${st.qi<QUESTS.length?ch.n.toUpperCase()+' · '+(st.qi+1)+'/'+QUESTS.length:'DEVRİYE'}</em>${q.t} · ${p}/${q.n}`;
+  const dn=st.dq.list.filter(x=>x.p>=DAILY[x.i].n).length;$('daily').innerHTML=`<em>GÜNLÜK</em>${dn}/3${dn===3&&!st.dq.chest?' · sandık hazır!':''}`;}
 function questTarget(){
-  const q=curQ();if(q.npc){const e=npcOf(q.npc);return e&&e.p;}
+  const q=curQ();if(q.npc){const e=npcOf(q.npc);return e&&e.p;}if(q.where)return q.where();
   let best=null,bd=1e9;const near=list=>{for(const o of list){const d=o.distanceTo(pN);if(d<bd){bd=d;best=o;}}};
   if(q.ev==='seed')near(seeds.map(s=>s.p));
   else if(q.ev==='sample')near(crits.map(c=>c.p));
+  else if(q.ev==='nest'){if(nest)best=nest.p;}
   else if(q.ev==='purify'||q.ev==='pulsehit'||q.ev==='nightkill')near(blights.filter(b=>!b.dead).map(b=>b.p));
   else if(q.ev==='request')near(elves.filter(e=>e.req).map(e=>e.p));
   else if(q.ev==='rescue')near(elves.filter(e=>e.lost).map(e=>e.p));
+  else if(q.ev==='wave')best=new V(PORTAL.x,0,PORTAL.z);
   return best;
 }
-$('quest').addEventListener('click',openQuests);$('qbtn').addEventListener('click',openQuests);
+$('quest').addEventListener('click',openQuests);$('qbtn').addEventListener('click',openQuests);$('daily').addEventListener('click',openQuests);
 
 // dialog helper
 function dlg(title,who,html,bind){$('dh').textContent=title;$('dw').textContent=who||'';$('db').innerHTML=html;$('dlg').style.display='grid';
-  $('db').querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>bind&&bind(b.dataset.a,b)));}
+  $('db').querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',()=>{sfx('ui');bind&&bind(b.dataset.a,b);}));}
 $('dclose').addEventListener('click',()=>$('dlg').style.display='none');
 function openQuests(){
-  const rows=QUESTS.map((q,i)=>`<div class="q${i<st.qi?' done':''}"><b>${i<st.qi?'✓':i===st.qi?'▸':'·'}</b><span>${q.t}${i===st.qi?' · '+Math.min(q.n,Math.floor(st.qp))+'/'+q.n+'<br><small>'+q.tip+'</small>':''}</span></div>`).join('');
-  const pat=st.qi>=QUESTS.length?`<div class="q"><b>▸</b><span>${curQ().t} · ${Math.min(curQ().n,Math.floor(st.qp))}/${curQ().n}</span></div><p class="say">Tamamlanan devriye: ${st.rep}</p>`:'';
-  dlg('Görevler','Elf şehri · Gün '+st.days,rows+pat+`<p class="say">Şehrin mutluluğu: <b>${Math.round(st.happy)}/100</b> · Püskürtülen istila: ${st.waves}</p>`);
+  ensureDaily();
+  const dl=st.dq.list.map(x=>{const D=DAILY[x.i],ok=x.p>=D.n;return `<div class="q${ok?' done':''}"><b>${ok?'✓':'▸'}</b><span>${D.t} · ${Math.floor(x.p)}/${D.n} <small>(+${costTxt(D.r)})</small></span></div>`;}).join('');
+  const all=st.dq.list.every(x=>x.p>=DAILY[x.i].n);
+  const chest=`<button class="sb" data-a="chest" ${all&&!st.dq.chest?'':'disabled'}>${st.dq.chest?'Günlük sandık açıldı. Yarın yenileri gelir.':'Günlük sandık: +'+costTxt(DCHEST)}</button>`;
+  const qi=Math.min(st.qi,QUESTS.length-1),ch=CH.filter(c=>c.at<=qi).pop(),from=ch.at,to=(CH[CH.indexOf(ch)+1]||{at:QUESTS.length}).at;
+  const rows=st.qi<QUESTS.length?QUESTS.slice(from,to).map((q,j)=>{const i=from+j;return `<div class="q${i<st.qi?' done':''}"><b>${i<st.qi?'✓':i===st.qi?'▸':'·'}</b><span>${q.t}${i===st.qi?' · '+Math.min(q.n,Math.floor(st.qp))+'/'+q.n+'<br><small>'+q.tip+'</small>':''}</span></div>`;}).join('')
+    :`<div class="q"><b>▸</b><span>${curQ().t} · ${Math.min(curQ().n,Math.floor(st.qp))}/${curQ().n}</span></div><p class="say">Hikâye bitti. Tamamlanan devriye: ${st.rep}</p>`;
+  const achs=ACH.map(a=>{const ok=st.ach.includes(a.id);return `<div class="q${ok?'':' done'}"><b>${ok?'★':'☆'}</b><span>${a.t}: ${a.d} · ${Math.min(a.n,Math.floor(statOf(a.s)))}/${a.n}${a.cape?' <small>(pelerin: '+CAPES[a.cape][0]+')</small>':''}</span></div>`;}).join('');
+  dlg('Görevler','Elf şehri · Gün '+st.days+' · Mutluluk '+Math.round(st.happy)+'/100',
+    `<h3 style="margin:10px 0 4px">Günlük görevler</h3>${dl}${chest}<p class="note" style="font-size:12px;opacity:.75;margin:6px 0">Bir gün oynamazsan hiçbir şey kaybetmezsin.</p>
+    <h3 style="margin:12px 0 4px">${st.qi<QUESTS.length?ch.n:'Devriye'}</h3>${rows}
+    <button class="sb" data-a="story">Hikâyeyi oku</button>
+    <h3 style="margin:12px 0 4px">Başarımlar ${st.ach.length}/${ACH.length}</h3>${achs}`,a=>{
+      if(a==='story'){const c=Math.max(0,CH.filter(c=>c.at<=st.qi).length-1);story(c);return;}
+      if(a==='chest'&&all&&!st.dq.chest){st.dq.chest=true;give(DCHEST);sfx('chest');burst(warden.position.clone().add(new V(0,2,0)),'#ffcf7a',80,10);toast('Günlük sandık: +'+costTxt(DCHEST),3000);ev('dchest');updHud();save();openQuests();}});
 }
 
 // named citizens and what they offer
@@ -983,14 +1080,14 @@ function openNpc(id){
     dlg(R.name,'Elf Salonu · şehir yönetimi',`<p class="say">${line}</p><p class="say">Mutluluk ${Math.round(st.happy)}/100 · Kristal ${st.cry} · Biyo-alaşım ${st.alloy} · Öz ${wallet.oz}</p>${rows}`,k=>{
       const lv=st.blv[k],c=upCost(k,lv),cap=k==='hall'?HALLMAX:st.blv.hall;if(lv>=cap||!has(c))return;
       pay(c);st.blv[k]++;buildings.forEach((b,i)=>{if(b.kind===k){b.lv=st.blv[k];lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;burst(new V(b.x,hgt(b.x,b.z)+b.h*.6,b.z),'#ffcf7a',60,8);}});
-      st.happy=Math.min(100,st.happy+3);toast(UPG.find(u=>u[0]===k)[1]+' seviye '+st.blv[k]+'!');ev('upgrade');updHud();save();openNpc('muhtar');});
+      sfx('up');st.happy=Math.min(100,st.happy+3);toast(UPG.find(u=>u[0]===k)[1]+' seviye '+st.blv[k]+'!');ev('upgrade');updHud();save();openNpc('muhtar');});
   }else if(id==='tuccar'){const r=tradeRate();
     const T=[{a:'t1',c:{oz:r},g:{cry:1},l:r+' Öz → 1 Kristal'},{a:'t2',c:{cry:2},g:{samples:3},l:'2 Kristal → 3 gen örneği'},{a:'t3',c:{alloy:3},g:{oz:90},l:'3 Biyo-alaşım → 90 Öz'},{a:'t4',c:{samples:4},g:{alloy:1},l:'4 gen örneği → 1 Biyo-alaşım'}];
     dlg(R.name,'Pazar · takas',`<p class="say">${line}</p>${st.happy>=80?'<p class="say">Şehir mutlu, kristal indirimli!</p>':''}`+T.map(x=>`<button class="sb" data-a="${x.a}" ${has(x.c)?'':'disabled'}>${x.l}</button>`).join(''),a=>{
       const x=T.find(y=>y.a===a);if(!has(x.c))return;pay(x.c);give(x.g);toast('Takas: +'+costTxt(x.g));ev('trade');updHud();save();openNpc('tuccar');});
   }else if(id==='ocakci'){const left=cdLeft(st.mineAt),y=1+Math.floor(st.blv.mine/5);
     dlg(R.name,'Kristal Ocağı Sv '+st.blv.mine,`<p class="say">${line}</p><button class="sb" data-a="m" ${left?'disabled':''}>${left?'Damar dinleniyor: '+left+' sn':'Kristal çıkar (+'+y+')'}</button>`,()=>{
-      if(cdLeft(st.mineAt))return;st.mineAt=Date.now()+45000;st.cry+=y;burst(new V(-11,3,6),'#9ff7ff',50,7);toast('+'+y+' Yıldız Kristali');ev('mine');updHud();save();openNpc('ocakci');});
+      if(cdLeft(st.mineAt))return;st.mineAt=Date.now()+45000;st.cry+=y;sfx('chest');burst(new V(-11,3,6),'#9ff7ff',50,7);toast('+'+y+' Yıldız Kristali');ev('mine');updHud();save();openNpc('ocakci');});
   }else if(id==='bakici'){const left=cdLeft(st.feedAt);
     dlg(R.name,'Kuluçkahane Sv '+st.blv.hatch,`<p class="say">${line}</p><p class="say">${pets.length} türün burada yaşıyor.</p><button class="sb" data-a="f" ${left||wallet.oz<15?'disabled':''}>${left?'Türlerin tok: '+left+' sn':'Türlerini besle (15 Öz)'}</button><button class="sb" data-a="l">Gen Laboratuvarı\'na git</button>`,a=>{
       if(a==='l'){go('../lab/');return;}
@@ -1013,15 +1110,15 @@ function rescue(e){e.lost=false;e.g.scale.setScalar(.95);burst(e.g.position.clon
   burst(new V(2,2,-4),'#5ffff0',40,6);wallet.oz+=80;st.happy=Math.min(100,st.happy+10);toast('Kayıp elf ailesine kavuştu! +80 Öz · Mutluluk +10',3000);ev('rescue');updHud();save();}
 
 // light tree, pond, towers
-function restTree(){const l=cdLeft(st.treeAt);if(l){toast('Işık Ağacı yeniden doluyor: '+l+' sn');return;}
+function restTree(){if(curQ().ev==='tree'){ev('tree');return;}const l=cdLeft(st.treeAt);if(l){toast('Işık Ağacı yeniden doluyor: '+l+' sn');return;}
   st.treeAt=Date.now()+90000;hp=100;buffT=45;burst(new V(0,8,0),'#5ffff0',90,10);toast('Işık seni sardı: can doldu, 45 sn mızrak gücü +%20',3000);save();}
 function fish(){const l=cdLeft(st.fishAt);if(l){toast('Balıklar ürktü, biraz bekle: '+l+' sn');return;}
   st.fishAt=Date.now()+25000;const cr=Math.random()<.18,oz=5+Math.floor(Math.random()*16);wallet.oz+=oz;if(cr)st.cry++;
-  burst(new V(POND.x,PONDY+.6,POND.z),'#7fd8ff',40,5);toast('Işıltı balığı! +'+oz+' Öz'+(cr?' · içinden kristal çıktı!':''));updHud();save();}
+  burst(new V(POND.x,PONDY+.6,POND.z),'#7fd8ff',40,5);sfx('pickup');ev('fish');toast('Işıltı balığı! +'+oz+' Öz'+(cr?' · içinden kristal çıktı!':''));updHud();save();}
 const TOWERS=[...Array(8)].map((_,k)=>{const a=k/8*6.283+Math.PI/8;return new V(Math.cos(a)*WALL,0,Math.sin(a)*WALL);});
 const nearTower=()=>TOWERS.some(p=>Math.hypot(p.x-pN.x,p.z-pN.z)<3.3);
 let scoutT=0;
-function scoutTower(){scoutT=60;toast('Kuleden baktın: 60 sn boyunca tüm Çürüme haritada.',2600);}
+function scoutTower(){scoutT=60;ev('scout');toast('Kuleden baktın: 60 sn boyunca tüm Çürüme haritada.',2600);}
 
 // Warden ability: environment pulse
 let pulseCd=0;
@@ -1029,7 +1126,7 @@ function pulse(){
   if(pulseCd>0)return;pulseCd=8;const R=mounted?9:7;let hits=0;
   for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z)-(b.boss?1.5:0);
     if(d<R){hurtBlight(b,Math.round(spearDmg()*1.5+(mounted?parsDmg()*.5:0)),false,warden.position,b.nest?0:3.5);hits++;}}
-  shock.t=0;shock.p.copy(pN);shake=.5;hp=Math.min(100,hp+10);burst(warden.position.clone().add(new V(0,1,0)),'#ffcf7a',70,12);
+  shock.t=0;shock.p.copy(pN);shake=.5;hp=Math.min(100,hp+10);sfx('pulse');burst(warden.position.clone().add(new V(0,1,0)),'#ffcf7a',70,12);
   if(hits)ev('pulsehit',hits);else toast('Darbe boşa gitti, Çürüme\'ye yaklaş.');save();
 }
 $('pulse').addEventListener('click',pulse);
@@ -1040,8 +1137,8 @@ const shards=[];
 function meteor(){toast('Meteor yağmuru! Adaya Yıldız Kristali düştü, topla!',3200);
   for(let k=0;k<5;k++){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.OctahedronGeometry(.4,0),B('#9ff7ff'));m.scale.y=1.8;const sp=new THREE.Sprite(addGlow('#5ffff0',.8));sp.scale.set(2.4,2.4,1);g.add(m,sp);scene.add(g);
     shards.push({g,m,p:randWild(),y:40+k*6,life:90});}}
-function spawnNest(){if(nest)return;const b=mkBlight(true);b.nest=true;b.wave=true;b.p.copy(randWild());b.max=500+st.slv*10;b.hp=b.max;b.g.scale.setScalar(2.8);blights.push(b);nest=b;
-  toast('Adada bir Çürüme Yuvası belirdi! Haritadaki kırmızı halkayı bul.',3400);}
+function spawnNest(quest){if(nest)return;const b=mkBlight(true);b.nest=true;b.wave=true;b.p.copy(randWild());b.max=500+st.slv*10;b.hp=b.max;b.g.scale.setScalar(2.8);blights.push(b);nest=b;
+  toast('Adada bir Çürüme Yuvası belirdi! Haritadaki kırmızı halkayı bul.',3400);sfx('horn');}
 function loseElf(){const e=elves.find(x=>!x.role&&!x.lost&&!x.req);if(!e)return;e.lost=true;e.tgt=null;e.p.copy(randWild());e.g.scale.setScalar(.7);
   toast('Bir elf çocuğu surların dışında kayboldu! Onu bul.',3200);}
 function updWorld(dt,rdt,t,mag){
@@ -1057,7 +1154,8 @@ function updWorld(dt,rdt,t,mag){
   buffT=Math.max(0,buffT-dt);scoutT=Math.max(0,scoutT-dt);
   if(pulseCd>0){pulseCd=Math.max(0,pulseCd-rdt);$('pulse').textContent=pulseCd>0?Math.ceil(pulseCd)+' sn':'Darbe';$('pulse').disabled=pulseCd>0;}
   // events
-  evT-=dt;if(evT<=0){evT=70+Math.random()*50;const r=Math.random();if(r<.4)meteor();else if(r<.7&&!nest)spawnNest();else loseElf();}
+  evT-=dt;if(evT<=0){evT=70+Math.random()*50;const r=Math.random();if(r<.3)meteor();else if(r<.5&&!nest)spawnNest();else if(r<.75)spawnChest();else loseElf();}
+  updChests(dt,t);updFest(dt,t);
   for(let i=shards.length-1;i>=0;i--){const s=shards[i];const gy=walkH(s.p.x,s.p.z)+1;
     if(s.y>gy){s.y=Math.max(gy,s.y-dt*30);if(s.y===gy)burst(new V(s.p.x,gy,s.p.z),'#9ff7ff',30,7);}
     s.life-=dt;s.g.position.set(s.p.x,s.y+(s.y===gy?Math.sin(t*2+i)*.2:0),s.p.z);s.m.rotation.y+=dt*2;
@@ -1067,8 +1165,66 @@ function updWorld(dt,rdt,t,mag){
   reqT-=dt;if(reqT<=0){reqT=55+Math.random()*40;if(!elves.some(e=>e.req)){const c=elves.filter(e=>!e.role&&!e.lost);const e=c[Math.floor(Math.random()*c.length)];if(e)e.req=REQS[Math.floor(Math.random()*REQS.length)];}}
   happyT+=dt;if(happyT>60){happyT=0;st.happy=Math.max(30,st.happy-1);}
   pets.forEach(p=>{if(p.hopT>0){p.hopT-=dt;p.g.position.y+=Math.abs(Math.sin(t*12))*.6;}});
+  // low health warning, break reminder, frame-rate check
+  $('hurt').style.opacity=hp<35?.9:0;
+  playT+=rdt;if(playT>BREAK){playT=0;$('dlg').style.display='none';dlg('Mola vakti','Muhafız da dinlenir',`<p class="say">${Math.round(BREAK/60)} dakikadır oynuyorsun. Gözlerini dinlendir, biraz su iç, gerin. Ada seni bekler, hiçbir şey kaybolmaz.</p><button class="sb" data-a="ok">Tamam, devam</button>`,()=>$('dlg').style.display='none');}
+  if(fpsN<240){fpsN++;fpsSum+=rdt;if(fpsN===240&&SET.q==='auto'&&fpsSum/240>1/30){setQuality('low');toast('Oyun daha akıcı olsun diye grafik düşük ayara geçti (Menü).',3200);}}
   // minimap (about 12 fps)
   mmT-=rdt;if(mmT<=0){mmT=.08;drawMap(t);}
+}
+const BREAK=40*60;let playT=0,fpsN=0,fpsSum=0;
+// sound: tiny synthesised effects, no files, nothing downloaded
+let AC=null;
+function sfx(k){
+  if(SET.mute||!AC)return;try{
+  const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+  const S={hit:['square',220,110,.06,.05],crit:['square',440,160,.1,.07],pickup:['sine',660,990,.12,.08],quest:['triangle',523,1046,.4,.12],ach:['triangle',392,1175,.6,.14],
+    ui:['sine',500,520,.05,.04],chest:['triangle',330,880,.35,.12],horn:['sawtooth',110,98,.9,.07],win:['triangle',392,784,.7,.13],story:['sine',294,440,.8,.09],up:['triangle',440,880,.3,.12],hurt:['sawtooth',160,80,.15,.06],pulse:['sine',120,60,.4,.18]}[k]||['sine',440,440,.05,.03];
+  o.type=S[0];o.frequency.setValueAtTime(S[1],t);o.frequency.exponentialRampToValueAtTime(S[2],t+S[3]);
+  g.gain.setValueAtTime(S[4],t);g.gain.exponentialRampToValueAtTime(.0001,t+S[3]);o.start(t);o.stop(t+S[3]+.02);
+  if(k==='quest'||k==='ach'||k==='win'){const o2=AC.createOscillator(),g2=AC.createGain();o2.type='triangle';o2.connect(g2);g2.connect(AC.destination);o2.frequency.setValueAtTime(S[1]*1.5,t+.12);g2.gain.setValueAtTime(.0001,t);g2.gain.setValueAtTime(S[4]*.8,t+.12);g2.gain.exponentialRampToValueAtTime(.0001,t+.12+S[3]);o2.start(t);o2.stop(t+.2+S[3]);}
+  }catch(e){}
+}
+function initAudio(){try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(A)AC=new A();}if(AC&&AC.state==='suspended')AC.resume();}catch(e){}}
+// graphics quality
+let lowQ=false;
+function setQuality(q){SET.q=q;saveSet();lowQ=q==='low';const pr=lowQ?1:Math.min(devicePixelRatio,1.75);renderer.setPixelRatio(pr);composer.setPixelRatio(pr);resize();}
+// settings / menu
+function openMenu(){
+  const capes=Object.keys(CAPES).filter(k=>k==='mor'||ACH.some(a=>a.cape===k&&st.ach.includes(a.id)));
+  dlg('Menü','Ayarlar',`<button class="sb" data-a="mute">Ses: ${SET.mute?'Kapalı':'Açık'}</button>
+    <button class="sb" data-a="q">Grafik: ${lowQ?'Düşük (akıcı)':'Yüksek (parlak)'}</button>
+    <h3 style="margin:12px 0 4px">Pelerin rengi</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${capes.map(k=>`<button class="sb" style="width:auto;padding:0 12px;border-color:${CAPES[k][1]}${st.cape===k?';background:'+CAPES[k][1]+'55':''}" data-a="c:${k}">${CAPES[k][0]}</button>`).join('')}</div>
+    <p class="note" style="font-size:12px;opacity:.75">Yeni pelerinler başarımlarla açılır.</p>
+    <button class="sb" data-a="home">Kaydet ve ana menüye dön</button>`,a=>{
+      if(a==='mute'){SET.mute=!SET.mute;saveSet();if(!SET.mute){initAudio();sfx('ui');}}
+      else if(a==='q')setQuality(lowQ?'high':'low');
+      else if(a.startsWith('c:')){st.cape=a.slice(2);applyCape();save();}
+      else if(a==='home'){go('../');return;}
+      openMenu();});
+}
+function applyCape(){W.cape.material.color.set(CAPES[st.cape][1]);W.cape.material.emissive.set(st.cape==='isik'?'#8090c0':'#2a1060');}
+// the Light Tree is healed at the end of the story
+let treeHalo=null;
+function restoreTree(fresh){if(treeHalo)return;treeHalo=new THREE.Group();
+  const h=new THREE.Sprite(addGlow('#ffe9a0',.75));h.scale.set(16,16,1);h.position.y=9;treeHalo.add(h);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.12,8,48),goldM);ring.rotation.x=Math.PI/2;ring.position.y=11.5;treeHalo.add(ring);scene.add(treeHalo);
+  if(fresh){st.happy=100;for(let k=0;k<10;k++)setTimeout(()=>{burst(new V((Math.random()-.5)*14,9+Math.random()*6,(Math.random()-.5)*14),['#ffe9a0','#5ffff0','#c9a2ff','#ff9ae0'][k%4],70,10);sfx('pickup');},k*300);}}
+// treasure chests
+const chests=[];
+function spawnChest(){const g=new THREE.Group(),bx=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.8),M('#8a5a2a',{emissive:'#3a2010'}));bx.position.y=.35;g.add(bx);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.15,.25,.85),goldM);lid.position.y=.82;g.add(lid);const gl=new THREE.Sprite(addGlow('#ffcf7a',.8));gl.scale.set(3,3,1);gl.position.y=1;g.add(gl);
+  const p=randWild();g.position.set(p.x,hgt(p.x,p.z),p.z);scene.add(g);chests.push({g,p,life:150});toast('Adada bir hazine sandığı belirdi! Haritadaki sarı kareye bak.',3200);}
+function openChest(c){const i=chests.indexOf(c);if(i<0)return;chests.splice(i,1);scene.remove(c.g);
+  const r=[{oz:60+Math.floor(Math.random()*60)},{cry:2},{alloy:2,oz:30},{samples:2,oz:20}][Math.floor(Math.random()*4)];give(r);sfx('chest');
+  burst(c.g.position.clone().add(new V(0,1,0)),'#ffcf7a',60,8);toast('Sandıktan çıktı: +'+costTxt(r),2800);ev('chest');updHud();save();}
+function updChests(dt,t){for(let i=chests.length-1;i>=0;i--){const c=chests[i];c.life-=dt;c.g.rotation.y=Math.sin(t)*.3;if(c.life<=0){scene.remove(c.g);chests.splice(i,1);}}}
+const nearChest=()=>chests.find(c=>Math.hypot(c.p.x-pN.x,c.p.z-pN.z)<2.6);
+// light festival when the city is very happy
+let festT=0;
+function updFest(dt,t){
+  if(festT>0){festT-=dt;if(Math.random()<dt*2)burst(new V((Math.random()-.5)*30,10+Math.random()*8,(Math.random()-.5)*30),['#ffe9a0','#5ffff0','#c9a2ff','#ff9ae0'][Math.floor(Math.random()*4)],50,9);if(festT<=0)toast('Işık Festivali bitti. Elfler mutlu!');return;}
+  if(st.happy>=90&&Date.now()>st.festAt){st.festAt=Date.now()+20*60*1000;festT=120;sfx('win');toast('IŞIK FESTİVALİ! Şehir çok mutlu: 2 dakika boyunca tohumlar 2 kat Öz veriyor.',3600);save();}
 }
 let mmT=0;const mmc=$('mm').getContext('2d');
 function drawMap(t){
@@ -1080,6 +1236,7 @@ function drawMap(t){
   g.strokeStyle='rgba(95,255,240,.8)';g.lineWidth=3;g.beginPath();g.arc(c,c,WALL*S,0,6.283);g.stroke();
   let [px,py]=P(POND.x,POND.z);g.fillStyle='rgba(27,184,176,.8)';g.beginPath();g.arc(px,py,POND.r*S,0,6.283);g.fill();
   for(const b of buildings){if(b.kind==='house'||b.kind==='wall')continue;[px,py]=P(b.x,b.z);g.fillStyle=b.kind==='portal'?'#ff5a7a':'#ffcf7a';g.fillRect(px-4,py-4,8,8);}
+  for(const c of chests){[px,py]=P(c.p.x,c.p.z);g.fillStyle='#ffcf7a';g.fillRect(px-5,py-5,10,10);}
   for(const s of shards){[px,py]=P(s.p.x,s.p.z);g.fillStyle='#9ff7ff';g.beginPath();g.arc(px,py,4,0,6.283);g.fill();}
   for(const e of elves){if(!(e.role||e.req||e.lost))continue;[px,py]=P(e.p.x,e.p.z);g.fillStyle=e.lost||e.req?'#ffffff':'#3ff0d0';g.beginPath();g.arc(px,py,3.5,0,6.283);g.fill();}
   for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z);if(!(scoutT>0||d<24||b.nest||b.wave))continue;[px,py]=P(b.p.x,b.p.z);
@@ -1190,7 +1347,7 @@ function frame(){
   // seeds
   for(const s of seeds){
     s.g.position.set(s.p.x,walkH(s.p.x,s.p.z)+1.1+Math.sin(t*2+s.ph)*.2,s.p.z);s.m.rotation.y+=dt*2;s.m.rotation.x+=dt;
-    if(s.g.position.distanceTo(wp)<(mounted?2.8:1.9)){wallet.oz+=5;updHud();burst(s.g.position,'#ffc260',14,3);s.p=randWild();ev('seed');save();}
+    if(s.g.position.distanceTo(wp)<(mounted?2.8:1.9)){wallet.oz+=festT>0?10:5;updHud();sfx('pickup');burst(s.g.position,'#ffc260',14,3);s.p=randWild();ev('seed');save();}
   }
 
   // context action
@@ -1240,6 +1397,7 @@ function frame(){
   else if(talkElf){actKey='elf'+elves.indexOf(talkElf);setAct('Konuş',()=>{talkElf.talk=4;talkElf.line=LINES[Math.floor(Math.random()*LINES.length)];talkElf.bub.textContent=talkElf.line;},null,null);}
   else if(Math.hypot(pN.x,pN.z)<3.4){actKey='tree';setAct('Işık Ağacı\'nda dinlen',restTree,null,null);}
   else if(Math.hypot(pN.x-POND.x,pN.z-POND.z)<POND.r+2.2){actKey='pond';setAct('Işıltı balığı yakala',fish,null,null);}
+  else if(nearChest()){const c=nearChest();actKey='chest';setAct('Sandığı aç',()=>openChest(c),null,null);}
   else if(nearTower()){actKey='tower';setAct('Gözcü kulesinden bak',scoutTower,null,null);}
   else if(near){actKey='c'+crits.indexOf(near);setAct(TYPES[near.t].name+': gen örneği al',()=>{const c=near;if(!c||c.cool>0)return;c.jump=1;c.cool=20;wallet.samples++;updHud();ev('sample');save();toast(TYPES[c.t].name+': +1 gen örneği');burst(c.g.position.clone().add(new V(0,1.5,0)),TYPES[c.t].col,24,4);},null,null);}
   else if(actKey!==lastAct)setAct(null);
@@ -1265,7 +1423,7 @@ function frame(){
     b.core.material.emissive.set(b.flash>0?'#ffffff':'#5a0a3a');
     b.hpS.scale.x=1.4*Math.max(0,b.hp/b.max);b.hpS.visible=b.hp<b.max||b.boss;
     if(d<reach&&b.cool<=0&&hurtCool<=0){
-      b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=(b.boss?14:mounted?4:7);burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
+      b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=(b.boss?14:mounted?4:7);sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
       if(hp<=0){hp=100;mounted=false;$('mnt').textContent='Bin';pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
     }
   }
@@ -1289,17 +1447,27 @@ function frame(){
     if(d<13){lp.set(b.x,hgt(b.x,b.z)+b.h+.6,b.z);const s=scr(lp);if(s&&s[1]>100){el.style.display='block';el.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;el.style.opacity=Math.min(1,(13-d)/4);}else el.style.display='none';}
     else el.style.display='none';});
 
-  updWave(dt);updWorld(dt,rdt,t,mag);
+  updWave(dt);updTowers(dt);updWorld(dt,rdt,t,mag);
   updParts(dt);updNums(rdt);updIslands(t);
   saveT+=dt;if(saveT>5){saveT=0;save();}
-  composer.render();
+  if(lowQ)renderer.render(scene,camera);else composer.render();
   requestAnimationFrame(frame);
 }
 boot();
 
 $('load').style.display='none';$('go').style.display='inline-block';
-$('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();toast('Elf şehrine hoş geldin. Görev için Muhtar Aelira\'yı bul (haritada ★).',3200);const dr=dailyReward();if(dr)setTimeout(()=>toast(dr,3400),3400);});
-addEventListener('pagehide',save);
+$('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();initAudio();onStart();});
+function onStart(){
+  if(SET.q==='low')setQuality('low');applyCape();ensureDaily();
+  if(st.qi>=QUESTS.length)restoreTree(false);
+  try{const a=JSON.parse(localStorage.getItem('otherwise-arena')||'null'),w=a&&a.wins|0;if(st.arenaSeen<0)st.arenaSeen=w||0;else if(w>st.arenaSeen){const d=w-st.arenaSeen;st.arenaSeen=w;setTimeout(()=>{toast('Arenada '+d+' zafer kazandın!',2600);ev('arena',d);},1500);}}catch(e){}
+  const q=curQ();if(q.start)q.start();
+  const ci=CH.filter(c=>c.at<=Math.min(st.qi,QUESTS.length)).length-1;
+  if(ci>st.chSeen)setTimeout(()=>story(ci),600);else toast('Tekrar hoş geldin, Muhafız. Görevin üstte, hedef haritada ★.',3200);
+  const dr=dailyReward();if(dr)setTimeout(()=>toast(dr,3400),900);
+  updQuest();updHud();save();
+}
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);
 }
 </script>

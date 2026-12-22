@@ -2,6 +2,17 @@
 
 Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldız Pars'la binicilik ve kombo savaş, Gen Laboratuvarı'nda tür tasarımı, yapay zekâ ordularına karşı arena ve adaya Çürüme istilası.
 
+## v0.4: hikâye, günlük görevler, ödüller
+
+- **Hikâye:** 7 bölümlük Lumora hikâyesi, bölüm başlarında hikâye kartları, 17 görev ve final (üç Işık Parçası, Işık Ağacı iyileşir).
+- **Günlük görevler:** her gün tarihe göre 3 görev ve günlük sandık. Kaçırılan gün için ceza yok, seri yok (GDD §3.6).
+- **Başarımlar:** 12 başarım, ödül olarak Öz/kristal ya da yeni pelerin renkleri (sadece görünüm).
+- **Savaş:** her istila bir öncekinden büyük, her 3. istila iki Devli Büyük İstila; istila sırasında kuleler Çürüme'ye ateş eder (Sur seviyesi güçlendirir).
+- **Olaylar:** hazine sandığı, Işık Festivali (mutluluk 90+), meteor, Çürüme Yuvası, kayıp elf.
+- **Arena:** günün dünyası (+%50 ödül), günde 10 ödüllü savaş sınırı, kazanılan savaşlar adadaki görevlere işlenir.
+- **Konfor:** dosyasız sentez ses efektleri, Menü'de ses/grafik/pelerin ayarı, yavaş cihazda otomatik düşük grafik, 40 dakikada bir mola hatırlatması, düşük can uyarısı, iPhone'da sekme kapanınca da kayıt.
+- **Düzeltmeler:** Çürüme Yuvası artık vurulunca kaymıyor; arenada sınırsız ödül toplanamıyor.
+
 ## Adada neler var (v0.3)
 
 - **Görev zinciri (13 görev)** Muhtar Aelira'dan başlar, bitince sonsuz **devriye görevleri** gelir. Üstte görev şeridi, mini haritada ★ hedef.

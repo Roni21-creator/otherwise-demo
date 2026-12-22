@@ -128,7 +128,7 @@
 
   function renderWorlds() {
     $("worlds").innerHTML = Object.keys(D.worlds).map(k =>
-      `<button data-world="${k}" aria-pressed="${k === st.world}"><i class="planet" style="background:${WORLD[k][1]}"></i>${WORLD[k][0]}</button>`).join("");
+      `<button data-world="${k}" aria-pressed="${k === st.world}"><i class="planet" style="background:${WORLD[k][1]}"></i>${WORLD[k][0]}${k === dayWorld() ? ' <span class="cost">günün dünyası</span>' : ""}</button>`).join("");
   }
 
   function renderStats() {
@@ -359,7 +359,7 @@
   function idle() {
     if (!W || st.view !== "arena") return;
     const b = prep(1), prev = run; run = b; draw(1); run = prev;
-    $("badge").textContent = `${WORLD[st.world][0]} · hazır`;
+    $("badge").textContent = `${WORLD[st.world][0]}${st.world === dayWorld() ? " (günün dünyası: +%50 ödül)" : ""} · hazır`;
   }
   function stop() { cancelAnimationFrame(raf); run = null; $("fight").textContent = "Savaş!"; }
 
@@ -381,16 +381,28 @@
     raf = requestAnimationFrame(loop);
   };
 
+  /* daily world (bonus rewards) and a daily reward limit; wins are shared with the island quests */
+  const dayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  const dayWorld = () => { const k = Object.keys(D.worlds), d = new Date(); return k[(d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % k.length]; };
+  const DAY_CAP = 10;
+  function arenaRec() { let a = null; try { a = JSON.parse(localStorage.getItem("otherwise-arena")); } catch (e) { a = null; } a = a || { wins: 0 }; if (a.day !== dayKey()) { a.day = dayKey(); a.battles = 0; } return a; }
   function finish() {
-    const r = run, me = r.winner === 0, tie = r.winner === null;
-    const gain = me ? [60, 2] : tie ? [30, 1] : [20, 0];
+    const r = run, me = r.winner === 0, tie = r.winner === null, rec = arenaRec();
+    let gain = me ? [60, 2] : tie ? [30, 1] : [20, 0];
+    const bonus = st.world === dayWorld(), capped = rec.battles >= DAY_CAP;
+    if (bonus) gain = [Math.round(gain[0] * 1.5), gain[1] + (me ? 1 : 0)];
+    if (capped) gain = [5, 0];
+    rec.battles++; if (me) rec.wins = (rec.wins | 0) + 1;
+    try { localStorage.setItem("otherwise-arena", JSON.stringify(rec)); } catch (e) { /* storage off */ }
     st.oz += gain[0]; st.samples += gain[1]; save();
     $("oz").textContent = st.oz; $("smp").textContent = st.samples;
     $("rt").textContent = tie ? "Berabere" : me ? "Kazandın!" : "Rakip kazandı";
     $("rico").innerHTML = icon(tie ? "tie" : me ? "win" : "lose");
     $("rico").style.background = tie ? "#2a4a50" : me ? "var(--me)" : "var(--foe)";
     $("rico").style.color = "#04201a";
-    $("why").innerHTML = reasons(r).map(t => `<li>${t}</li>`).join("") + `<li class="gain">${icon("essence")}+${gain[0]} Öz${gain[1] ? ` · ${icon("dna")}+${gain[1]} gen örneği` : ""}</li>`;
+    $("why").innerHTML = reasons(r).map(t => `<li>${t}</li>`).join("") + `<li class="gain">${icon("essence")}+${gain[0]} Öz${gain[1] ? ` · ${icon("dna")}+${gain[1]} gen örneği` : ""}${bonus && !capped ? " · günün dünyası bonusu" : ""}</li>` +
+      (capped ? `<li>Bugünkü ${DAY_CAP} ödüllü savaş bitti. Yine savaşabilirsin, ödüller yarın tazelenir.</li>` : "") +
+      (me ? `<li>Zafer adaya işlendi: görevlerin ilerler.</li>` : "");
     $("result").hidden = false; $("fight").textContent = "Tekrar savaş";
     $("badge").textContent = `${WORLD[st.world][0]} · bitti (${Math.floor(r.now)} sn)`;
     rates();
