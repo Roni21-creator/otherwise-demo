@@ -49,13 +49,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="top"><span class="sc" id="sa">Sen 0</span><span class="sc" id="tm">5:00</span><span class="sc" id="sb">Rakip 0</span></div>
 <div id="bc"><span id="b0">A</span><span id="b1">B</span><span id="b2">C</span></div>
 <div id="hpw"><span id="hpn">Muhafız</span><div class="bar"><i id="hpb"></i></div></div>
-<div id="btns"><button class="rb" id="pul">Darbe<br><small>Q</small></button><button class="rb" id="atk">Saldır<br><small class="kb2">Boşluk</small></button></div>
+<div id="btns"><button class="rb" id="wpn">Mızrak<br><small>X</small></button><button class="rb" id="pul">Darbe<br><small>Q</small></button><button class="rb" id="atk"><span id="atl">Saldır</span><br><small class="kb2">Boşluk</small></button></div>
 <div id="joy"><i></i></div><div id="msg"></div><div id="dn"></div>
 <div class="card" id="start"><div>
 <h1>Savaş Alanı: Kırık Kıyı</h1>
 <p>Lumora'nın kırık bir parçası, iki adanın yörüngesi arasında süzülüyor. Burası kimsenin adası değil: Muhafızlar burada dostça yarışır.</p>
 <ul>
-<li>Senin takımın: sen ve 3 elf muhafız (turkuaz). Rakip: <b>Kara Yıldız Muhafızları</b>, başka bir adanın takımı (kırmızı).</li>
+<li>Silah (X): mızrak, kılıç ya da yay. Ok 12 m'ye kadar tam vurur, uzaklaştıkça azalır; ok atarken bir an yavaşlarsın ve okla vurduğun rakip üstüne koşar.</li><li>Senin takımın: sen ve 3 elf muhafız (turkuaz). Rakip: <b>Kara Yıldız Muhafızları</b>, başka bir adanın takımı (kırmızı).</li>
 <li>Haritada 3 <b>Işık Feneri</b> var: A, B, C. Fenerin yanında dur, rakip yoksa fener senin rengine döner.</li>
 <li>Elindeki her fener sana saniyede puan verir. <b>300 puan</b>a ilk ulaşan ya da 5 dakika sonunda önde olan kazanır.</li>
 <li>Kimse yaralanmaz: yere düşen bir muhafız birkaç saniye sonra kendi üssünde yeniden doğar.</li>
@@ -179,9 +179,9 @@ cv.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').style.display='none';}if(e.pointerId===look.id)look.id=null;
   if(e.pointerType==='mouse'&&click&&performance.now()-click.t<250&&Math.hypot(e.clientX-click.x,e.clientY-click.y)<6)attack();click=null;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')pulse();});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')pulse();if(e.code==='KeyX'&&!e.repeat)setWpn(WK[(WK.indexOf(wpn)+1)%3]);});
 addEventListener('keyup',e=>{keys[e.code]=false;});
-$('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack();});$('pul').addEventListener('pointerdown',e=>{e.preventDefault();pulse();});
+$('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack();});$('wpn').addEventListener('pointerdown',e=>{e.preventDefault();setWpn(WK[(WK.indexOf(wpn)+1)%3]);});$('pul').addEventListener('pointerdown',e=>{e.preventDefault();pulse();});
 
 // ---------- combat ----------
 let shake=0,pulseCd=0,playing=false,score=[0,0],timeLeft=300,ended=false;
@@ -194,8 +194,46 @@ function hit(a,b,mul=1){if(b.down)return;const d=a.dmg*mul*(.85+Math.random()*.3
   if(b===me)shake=Math.max(shake,.25);
   if(b.hp<=0){b.down=6;b.g.visible=false;burst(b.p.clone().add(new V(0,1.2,0)),'#ffffff',24);
     if(b===me)msg('Yere düştün! 6 saniye sonra üssünde kalkacaksın.',2600);else if(a===me)msg(b.name+' alandan çekildi!',1400);}}
-function attack(){if(!playing||me.down||me.cool>0)return;me.cool=.42;me.swing=1;
-  for(const u of units){if(u.team===me.team||u.down)continue;const to=u.p.clone().sub(me.p);to.y=0;const d=to.length();if(d<3.2&&to.normalize().dot(me.f)>-.1)hit(me,u);}}
+// weapons, same rules as on the island: spear (reach 3.2, one hit per 0.42 s), sword (reach 2.5, 0.65 x per 0.25 s, every third cut all around x1.5),
+// bow (0.7 x per 0.6 s; full damage to 12, half at 30, a third at 40, the arrow's limit; real flight with gravity, leads a running rival)
+const WPN={mizrak:'Mızrak',kilic:'Kılıç',yay:'Yay'},WK=['mizrak','kilic','yay'];let wpn=WK.includes(isl.wpn)?isl.wpn:'mizrak',swN=0;
+const BOW={speed:42,grav:12,max:40,cd:.6,mul:.7,full:12,half:30};
+function bowFall(d){if(d<=BOW.full)return 1;if(d<=BOW.half)return 1-.5*(d-BOW.full)/(BOW.half-BOW.full);return Math.max(.35,.5-.15*(d-BOW.half)/(BOW.max-BOW.half));}
+function attack(){if(!playing||me.down||me.cool>0)return;
+  if(wpn==='yay'){shoot();return;}
+  const sw=wpn==='kilic';me.cool=sw?.25:.42;me.swing=1;swN=sw?(swN+1)%3:0;const all=sw&&swN===0,R=sw?(all?2.9:2.5):3.2,mul=sw?(all?1.5:1)*.65:1;
+  for(const u of units){if(u.team===me.team||u.down)continue;const to=u.p.clone().sub(me.p);to.y=0;const d=to.length();if(d<R&&(all||to.normalize().dot(me.f)>(sw?-.4:-.1)))hit(me,u,mul);}
+  if(all)burst(me.p.clone().add(new V(0,1.2,0)),'#bff',14);}
+const arrows=[...Array(12)].map(()=>{const g=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1,5),new THREE.MeshBasicMaterial({color:'#f0e0b0'}));s.rotation.x=Math.PI/2;g.add(s);
+  const tp=new THREE.Sprite(glow('#5ffff0',.8));tp.scale.setScalar(.5);tp.position.z=.55;g.add(tp);g.visible=false;scene.add(g);return {g,v:new V(),o:new V(),pv:new V(),on:false,life:0};});
+let arI=0;
+function shoot(){me.cool=BOW.cd;me.swing=.4;me.drawT=.45; // drawing the bow slows you for a moment, so running away while shooting is not free
+const f=new V(-Math.sin(yaw),0,-Math.cos(yaw));const from=me.p.clone().add(new V(0,1.9,0)).addScaledVector(me.f,.6);
+  let best=null,bs=-9;for(const u of units){if(u.team===me.team||u.down)continue;const to=u.p.clone().sub(from);to.y=0;const L=to.length();if(L>BOW.max+2)continue;const dot=to.normalize().dot(f);const s=dot-L/120+(L<6?.2:0);if(dot>.8&&s>bs){bs=s;best=u;}}
+  let aim;if(best){me.f.copy(best.p.clone().sub(me.p).setY(0).normalize());aim=best.p.clone().add(new V(0,1.4,0));
+    const v=best.lv||new V();for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=best.p.clone().addScaledVector(v,tf+.05).add(new V(0,1.4,0));}}
+  else aim=from.clone().addScaledVector(f,30).add(new V(0,1.5,0));
+  const dx=Math.hypot(aim.x-from.x,aim.z-from.z),dy=aim.y-from.y,v=BOW.speed,g=BOW.grav,disc=v**4-g*(g*dx*dx+2*dy*v*v),th=disc>=0?Math.atan2(v*v-Math.sqrt(disc),g*dx):Math.PI/4;
+  const hd=new V(aim.x-from.x,0,aim.z-from.z).normalize(),A=arrows[arI++%arrows.length];
+  A.v.copy(hd).multiplyScalar(v*Math.cos(th)).setY(v*Math.sin(th));A.o.copy(from);A.g.position.copy(from);A.on=true;A.life=BOW.max/v*1.6;A.g.visible=true;}
+function stepArrows(dt){for(const u of units){if(u.lp){u.lv=(u.lv||new V()).lerp(u.p.clone().sub(u.lp).divideScalar(Math.max(dt,1e-4)).setY(0).clampLength(0,9),.3);}else u.lp=new V();u.lp.copy(u.p);}
+  for(const A of arrows){if(!A.on)continue;A.life-=dt;A.pv.copy(A.g.position);A.v.y-=BOW.grav*dt;A.g.position.addScaledVector(A.v,dt);A.g.lookAt(A.g.position.clone().add(A.v));
+    const p=A.g.position,tr=p.distanceTo(A.o);let tgt=null;
+    for(const u of units){if(u.team===me.team||u.down)continue;const c=u.p.clone().add(new V(0,1.3,0)),ab=p.clone().sub(A.pv),ac=c.clone().sub(A.pv),t=Math.max(0,Math.min(1,ac.dot(ab)/Math.max(1e-6,ab.lengthSq())));if(ac.sub(ab.multiplyScalar(t)).length()<(u.lead?1.15:1)){tgt=u;break;}}
+    if(tgt){hit(me,tgt,BOW.mul*bowFall(tr));tgt.rush=2.5; // a rival hit by an arrow charges the archer
+A.on=false;A.g.visible=false;if(tr>20&&!stepArrows.n){stepArrows.n=1;msg('Uzak atış: '+Math.round(tr)+' m, hasar azaldı. 12 m içinde tam vurur.',1800);}continue;}
+    if(A.life<=0||tr>BOW.max||p.y<0){A.on=false;A.g.visible=false;}}}
+function setWpn(k){wpn=k;$('wpn').innerHTML=WPN[k]+'<br><small>X</small>';$('atl').textContent=k==='yay'?'Ok at':'Saldır';
+  if(me.sp)me.sp.visible=k==='mizrak';if(SW.sword){SW.sword.visible=k==='kilic';SW.bow.visible=k==='yay';}}
+const SW={};
+{const gold=new THREE.MeshStandardMaterial({color:'#ffcf7a',metalness:.9,roughness:.22,emissive:'#7a4a00',emissiveIntensity:.5}),bl=new THREE.MeshStandardMaterial({color:'#dfe8ff',metalness:.9,roughness:.15,emissive:'#2a5a70',emissiveIntensity:.6});
+  const s=new THREE.Group();const a=(m,x,y,z)=>{m.position.set(x,y,z);s.add(m);return m;};a(new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.26,8),new THREE.MeshStandardMaterial({color:'#22263e'})),0,-.05,0);
+  a(new THREE.Mesh(new THREE.BoxGeometry(.34,.05,.07),gold),0,.1,0);a(new THREE.Mesh(new THREE.BoxGeometry(.09,1.05,.025),bl),0,.65,0);a(new THREE.Mesh(new THREE.BoxGeometry(.02,.95,.03),new THREE.MeshBasicMaterial({color:'#5ffff0'})),0,.62,0);
+  s.rotation.x=Math.PI*.55;SW.sword=s;
+  const b=new THREE.Group(),arc=new THREE.Mesh(new THREE.TorusGeometry(.62,.03,6,24,Math.PI),gold);arc.rotation.set(0,Math.PI/2,Math.PI);b.add(arc);
+  b.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V(0,0,-.62),new V(0,0,.62)]),new THREE.LineBasicMaterial({color:'#bff'})));SW.bow=b;
+  me.sp.parent.add(s,b);s.position.copy(me.sp.position);b.position.copy(me.sp.position);}
+setWpn(wpn);
 function pulse(){if(!playing||me.down||pulseCd>0)return;pulseCd=6;shake=.4;burst(me.p.clone().add(new V(0,.8,0)),'#ffcf7a',40);
   for(const u of units){if(u.team===me.team||u.down)continue;if(u.p.distanceTo(me.p)<6){hit(me,u,1.6);u.p.add(u.p.clone().sub(me.p).setY(0).normalize().multiplyScalar(2.5));}}}
 
@@ -211,14 +249,14 @@ function clampIsland(p){const r=Math.hypot(p.x,p.z/1.15);if(r>RI-2){p.x*=(RI-2)/
 // your chosen character (shared/hero.js) replaces the simple shape of your fighter; the elves stay as they are
 const MEH={h:null,v:0,grip:null};
 (async()=>{try{const h=await makeHero(heroLoad().id||'warden','../shared/models/',softEnv(renderer));
-  me.g.traverse(o=>{if((o.isMesh||o.isSprite)&&o!==me.hpS&&!o.geometry?.type?.startsWith('Ring')&&!under(o,me.sp))o.visible=false;});
-  h.group.scale.setScalar(1.25);me.body.add(h.group);const grip=new THREE.Group();me.body.add(grip);grip.add(me.sp);me.sp.position.set(0,0,0);
+  me.g.traverse(o=>{if((o.isMesh||o.isSprite||o.isLine)&&o!==me.hpS&&!o.geometry?.type?.startsWith('Ring')&&!under(o,me.sp)&&!under(o,SW.sword)&&!under(o,SW.bow))o.visible=false;});
+  h.group.scale.setScalar(1.25);me.body.add(h.group);const grip=new THREE.Group();me.body.add(grip);grip.add(me.sp,SW.sword,SW.bow);me.sp.position.set(0,0,0);SW.sword.position.set(0,0,0);SW.bow.position.set(0,0,0);
   Object.assign(MEH,{h,grip});$("hpn").textContent=h.name;}catch(e){console.warn('hero model',e);}})();
 function under(o,a){for(let p=o;p;p=p.parent)if(p===a)return true;return false;}
 const mhv=new V();
 function poseMe(dt,t){if(!MEH.h)return;const H=MEH.h.rig,mv=me.p.distanceTo(me.lp||me.p)/Math.max(dt,1e-4);me.lp=(me.lp||new V()).copy(me.p);
-  MEH.v+=((mv>.5?1:0)-MEH.v)*Math.min(1,dt*8);walkPose(H,t,MEH.v,me.ph*.95);const ax=-.35-me.swing*1.6;spearArm(H,ax,0);
-  me.body.updateMatrixWorld(true);H.bones.handR.getWorldPosition(mhv);me.body.worldToLocal(mhv);MEH.grip.position.copy(mhv);MEH.grip.rotation.set(ax+.4,0,0);}
+  MEH.v+=((mv>.5?1:0)-MEH.v)*Math.min(1,dt*8);walkPose(H,t,MEH.v,me.ph*.95);const ax=wpn==='yay'?-1.45:-.35-me.swing*1.6;spearArm(H,ax,0);
+  me.body.updateMatrixWorld(true);H.bones.handR.getWorldPosition(mhv);me.body.worldToLocal(mhv);MEH.grip.position.copy(mhv);MEH.grip.rotation.set(ax+.4,0,0);SW.bow.rotation.x=-.4;}
 function stepUnit(u,dt,t){
   if(u.down){u.down-=dt;if(u.down<=0){u.down=0;u.hp=u.max;u.p.copy(TEAM[u.team].base).add(new V((Math.random()-.5)*6,0,(Math.random()-.5)*6));u.g.visible=true;burst(u.p.clone().add(new V(0,1,0)),TEAM[u.team].c,20);}return;}
   u.cool=Math.max(0,u.cool-dt);u.swing=Math.max(0,u.swing-dt*3);let mv=new V(),speed=0;
@@ -227,11 +265,12 @@ function stepUnit(u,dt,t){
     const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),r=new V().crossVectors(f,UP);mv.addScaledVector(f,iy).addScaledVector(r,ix);const m=Math.min(1,mv.length());
     if(m>.05){mv.normalize();u.f.lerp(mv,1-Math.exp(-10*dt)).normalize();speed=u.spd*m;}
   }else{
-    u.think-=dt;const foe=nearestEnemy(u,9);
+    u.think-=dt;const foe=(u.rush>0&&!me.down&&u.team!==me.team?me:null)||nearestEnemy(u,9);
     if(foe){const to=foe.p.clone().sub(u.p);to.y=0;const d=to.length();to.normalize();u.f.lerp(to,1-Math.exp(-6*dt)).normalize();
       if(d>2.4)speed=u.spd;else if(u.cool<=0){u.cool=u.lead?1:1.25;u.swing=1;hit(u,foe);}}
     else{const g=goalFor(u),to=g.clone().sub(u.p);to.y=0;const d=to.length();if(d>2.5){to.normalize();u.f.lerp(to,1-Math.exp(-4*dt)).normalize();speed=u.spd*.9;}}
   }
+  u.rush=Math.max(0,(u.rush||0)-dt);u.drawT=Math.max(0,(u.drawT||0)-dt);if(u===me&&u.drawT>0)speed*=.55;else if(u.rush>0)speed*=1.4;
   if(speed){u.p.addScaledVector(u.f,speed*dt);clampIsland(u.p);}
   for(const o of units){if(o===u||o.down)continue;const d=u.p.distanceTo(o.p);if(d<1.1&&d>1e-4)u.p.add(u.p.clone().sub(o.p).setY(0).normalize().multiplyScalar((1.1-d)*.5));}
   u.ph+=dt*(speed?9:2);u.g.position.copy(u.p);u.g.rotation.y=Math.atan2(u.f.x,u.f.z);
@@ -265,7 +304,7 @@ $('again').onclick=()=>location.reload();
 let last=performance.now(),camPos=new V(0,10,60);
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
   if(window.OWGuard&&OWGuard.locked)return;
-  if(playing){timeLeft-=dt;units.forEach(u=>stepUnit(u,dt,t));stepBeacons(dt,t);pulseCd=Math.max(0,pulseCd-dt);
+  if(playing){timeLeft-=dt;units.forEach(u=>stepUnit(u,dt,t));stepArrows(dt);stepBeacons(dt,t);pulseCd=Math.max(0,pulseCd-dt);
     if(score[0]>=300||score[1]>=300||timeLeft<=0)finish();}
   else units.forEach(u=>{u.g.position.copy(u.p);});
   $('pul').disabled=pulseCd>0;$('pul').firstChild.textContent=pulseCd>0?Math.ceil(pulseCd)+' sn':'Darbe';
@@ -279,7 +318,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   camera.lookAt(me.p.clone().add(new V(0,1.8,0)).addScaledVector(f,2.5).addScaledVector(new V(-f.z,0,f.x),.5));
   poseMe(dt,t);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-if(/[?&]test\b/.test(location.search))window.BF={units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepBeacons(.05,i*.05);}}};
+if(/[?&]test\b/.test(location.search))window.BF={setWpn,attack,shoot,arrows,bowFall,units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepArrows(.05);stepBeacons(.05,i*.05);}}};
 </script>
 </body>
 </html>
