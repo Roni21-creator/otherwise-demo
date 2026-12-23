@@ -1075,6 +1075,12 @@ function refLook(){
   W.plateM.emissive.set(a>=7?'#b07a10':'#2a3060');W.plateM.emissiveIntensity=.35+a*.09;
   W.refAura.visible=a>=5;W.refAura.material.color.set(a>=9?'#fff0c0':a>=7?'#ffcf7a':'#5ffff0');
 }
+function openGate(){let B=null;try{B=JSON.parse(localStorage.getItem('otherwise-battle')||'null');}catch(e){}
+  dlg('Savaş Kapısı','Adanın dışına geç',`<p class="say">Kapı seni başka yerlere götürür. Ada sen yokken güvende, hiçbir şey kaybolmaz.</p>
+    <button class="sb" data-a="b">Savaş Alanı: Kırık Kıyı · 4'e 4, Işık Fenerleri${B&&B.day===today()?' ('+B.n+'/5 ödüllü maç)':''}</button>
+    <button class="sb" data-a="a">Ordu savaşı (arena, Gen Laboratuvarı türlerinle)</button>
+    <button class="sb" data-a="w" ${wave?'disabled':''}>${wave?'İstila sürüyor':'Adada Çürüme istilasını başlat'}</button>`,a=>{
+    if(a==='b'){go('../savas/');return;}if(a==='a'){go('../lab/?v=arena');return;}if(!wave){$('dlg').style.display='none';startWave();}});}
 function openForge(line){
   const row=k=>{const n=st.ref[k];if(n>=9)return `<p class="say"><b>${REF_NAME[k]} +9</b> · en üst seviye, tam parlaklık!</p>`;
     const c=refCost(n);return `<button class="sb" data-a="r${k}" ${has(c)?'':'disabled'}>${REF_NAME[k]} +${n} → +${n+1} · başarı %${refChance(k)} · ${costTxt(c)}</button>`;};
@@ -1179,7 +1185,7 @@ const WKEY='otherwise-wallet',IKEY='otherwise-island';
 const wallet={oz:1850,samples:16};
 try{const w=JSON.parse(localStorage.getItem(WKEY)||'null');if(w&&typeof w.oz==='number')Object.assign(wallet,{oz:w.oz|0,samples:w.samples|0});}catch(e){}
 const BLV0={hall:12,lab:10,hatch:11,market:9,mine:8,tree:12,wall:9,portal:7};
-const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0,wk:null,mq:null,evt:null,owned:[],armor:'std',parsSkin:'std',trail:'std',tabs:[],tut:0,deco:[],ref:{s:0,a:0},rpity:{s:0,a:0},mst:0,mtr:null,sd:null};
+const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0,wk:null,mq:null,evt:null,owned:[],armor:'std',parsSkin:'std',trail:'std',tabs:[],tut:0,deco:[],bfSeen:0,ref:{s:0,a:0},rpity:{s:0,a:0},mst:0,mtr:null,sd:null};
 const SET={mute:false,music:true,q:'auto'};try{Object.assign(SET,JSON.parse(localStorage.getItem('otherwise-settings')||'{}'));}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('otherwise-settings',JSON.stringify(SET));}catch(e){}};
 let hp=100,mounted=false,hurtCool=0,summoned=false;pars.visible=false;
@@ -1204,7 +1210,7 @@ function boot(){
   parsN.copy(pN).add(new V(1.8,0,1.5));
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null')||{};const c9=v=>Math.max(0,Math.min(9,v|0));
     if(s.ref)st.ref={s:c9(s.ref.s),a:c9(s.ref.a)};if(s.rpity)st.rpity={s:Math.min(6,s.rpity.s|0),a:Math.min(6,s.rpity.a|0)};
-    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;}catch(e){}
+    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;}catch(e){}
   blights.forEach(respawnBlight);rebuildDeco();applyMount();refLook();
   pets.forEach((p,i)=>p.p.set(10+(i-1)*2.5,0,12));
   buildings.forEach((b,i)=>{lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;});
@@ -1212,7 +1218,7 @@ function boot(){
 }
 function save(){
   if(window.OWGuard&&OWGuard.importing)return;
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
@@ -1517,7 +1523,7 @@ const DAILY=[
  {t:'Bir elfin isteğini karşıla',ev:'request',n:1,r:{oz:50}},{t:'Pars\'la 250 m koş',ev:'ride',n:250,r:{oz:60}},
  {t:'Darbe ile 5 Çürüme vur',ev:'pulsehit',n:5,r:{cry:1}},{t:'Arenada bir savaş kazan',ev:'arena',n:1,r:{oz:80}},
  {t:'2 ışıltı balığı yakala',ev:'fish',n:2,r:{oz:40}},{t:'Gece 2 Çürüme arındır',ev:'nightkill',n:2,r:{cry:1}},
- {t:'Bir sandık aç',ev:'chest',n:1,r:{oz:50}},{t:'Bir binayı yükselt',ev:'upgrade',n:1,r:{alloy:2}},{t:'Adana 2 süs yerleştir (İnşa)',ev:'deco',n:2,r:{oz:60}},{t:'Bir Lumora Taşı kır',ev:'stone',n:1,r:{cry:1}},{t:'Ocakta bir eşyayı güçlendir',ev:'refine',n:1,r:{alloy:1}}];
+ {t:'Bir sandık aç',ev:'chest',n:1,r:{oz:50}},{t:'Bir binayı yükselt',ev:'upgrade',n:1,r:{alloy:2}},{t:'Adana 2 süs yerleştir (İnşa)',ev:'deco',n:2,r:{oz:60}},{t:'Bir Lumora Taşı kır',ev:'stone',n:1,r:{cry:1}},{t:'Ocakta bir eşyayı güçlendir',ev:'refine',n:1,r:{alloy:1}},{t:'Savaş Alanı\'nda bir maç oyna',ev:'battle',n:1,r:{oz:70}}];
 const DCHEST={oz:150,cry:2,alloy:2};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
 function ensureDaily(){
@@ -2170,7 +2176,7 @@ function frame(){
     else e.nm.style.display='none';
   }
   if(dLab<5.5){actKey='lab';setAct('Gen Laboratuvarı\'na gir',()=>go('../lab/'),null,null);}
-  else if(dPortal<5){actKey='portal';setAct('Ordu savaşı (arena)',()=>go('../lab/?v=arena'),wave?null:'Çürüme istilasını başlat',startWave);}
+  else if(dPortal<5){actKey='portal';setAct('Savaş Kapısı',openGate,null,null);}
   else if(talkElf&&talkElf.role){const e=talkElf;actKey='npc'+e.role.id;setAct(e.role.name+' ile konuş',()=>openNpc(e.role.id),null,null);}
   else if(talkElf&&talkElf.lost){const e=talkElf;actKey='lost';setAct('Kayıp elfi şehre götür',()=>rescue(e),null,null);}
   else if(talkElf&&talkElf.req){const e=talkElf;actKey='req'+elves.indexOf(e)+e.req.k;setAct('Dinle',()=>{e.talk=4;e.bub.textContent=e.req.t;},'Yardım et ('+costTxt(e.req.c)+')',()=>fulfil(e));}
@@ -2248,6 +2254,8 @@ function onStart(){
   if(SET.q==='low')setQuality('low');ensureDaily();ensurePeriods();applyLook();
   if(st.qi>=QUESTS.length)restoreTree(false);
   try{const a=JSON.parse(localStorage.getItem('otherwise-arena')||'null'),w=a&&a.wins|0;if(st.arenaSeen<0)st.arenaSeen=w||0;else if(w>st.arenaSeen){const d=w-st.arenaSeen;st.arenaSeen=w;setTimeout(()=>{toast('Arenada '+d+' zafer kazandın!',2600);ev('arena',d);},1500);}}catch(e){}
+  try{const B=JSON.parse(localStorage.getItem('otherwise-battle')||'null');if(B&&B.pend&&(B.pend.oz||B.pend.cry||B.pend.alloy)){const r=B.pend,g=(B.games|0)-(st.bfSeen|0);B.pend={oz:0,cry:0,alloy:0};localStorage.setItem('otherwise-battle',JSON.stringify(B));
+    give(r);st.bfSeen=B.games|0;setTimeout(()=>{toast('Savaş Alanı ödülü: +'+costTxt(r),3000);if(g>0)ev('battle',g);updHud();save();},1800);}}catch(e){}
   const q=curQ();if(q.start)q.start();
   const ci=CH.filter(c=>c.at<=Math.min(st.qi,QUESTS.length)).length-1;
   if(ci>st.chSeen)setTimeout(()=>story(ci),600);else toast('Tekrar hoş geldin, Muhafız. Görevin üstte, hedef haritada ★.',3200);

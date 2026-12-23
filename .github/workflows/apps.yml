@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-f0lb0w]
-    paths: ['index.html','ada/**','lab/**','shared/**','vendor/**','android/**','desktop/**','.github/workflows/apps.yml']
+    paths: ['index.html','ada/**','lab/**','savas/**','shared/**','vendor/**','android/**','desktop/**','.github/workflows/apps.yml']
 permissions:
   contents: write
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - name: Copy game files into the app
         run: |
           mkdir -p android/build-assets
-          cp -r index.html ada lab shared vendor hero.jpg icon.png android/build-assets/
+          cp -r index.html ada lab savas shared vendor hero.jpg icon.png android/build-assets/
       - name: Build Android APK
         env:
           VERSION_CODE: ${{ github.run_number }}
@@ -32,7 +32,7 @@ jobs:
           V=6.11.0
           curl -sSL -o neu.zip "https://github.com/neutralinojs/neutralinojs/releases/download/v$V/neutralinojs-v$V.zip"
           unzip -oq neu.zip neutralino-win_x64.exe -d bin
-          cp -r ../index.html ../ada ../lab ../shared ../vendor ../hero.jpg ../icon.png game/
+          cp -r ../index.html ../ada ../lab ../savas ../shared ../vendor ../hero.jpg ../icon.png game/
           npx -y @neutralinojs/neu@11 build --release --embed-resources
           cp dist/OTHERWISE/OTHERWISE-win_x64.exe "$GITHUB_WORKSPACE/OTHERWISE-windows.exe"
       - name: Attach to a draft release
