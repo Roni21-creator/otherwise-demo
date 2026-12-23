@@ -2,7 +2,7 @@
    Everything stays in this browser (localStorage). Nothing is sent anywhere. */
 (function(){
   'use strict';
-  var PK='otherwise-parent',SAVE_KEYS=['otherwise-wallet','otherwise-island','otherwise-genelab','otherwise-settings','otherwise-arena','otherwise-battle'];
+  var PK='otherwise-parent',SAVE_KEYS=['otherwise-wallet','otherwise-island','otherwise-genelab','otherwise-settings','otherwise-arena','otherwise-battle','otherwise-hero'];
   var LIMITS=[0,30,45,60,90,120],TICK=5;
   function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
   function load(){var p={limit:0,day:today(),sec:0,extra:0,pin:''};try{var s=JSON.parse(localStorage.getItem(PK)||'null');if(s)for(var k in p)if(typeof s[k]===typeof p[k])p[k]=s[k];}catch(e){}

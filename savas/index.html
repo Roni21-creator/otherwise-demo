@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <button id="back">‹ Adaya dön</button>
 <div id="top"><span class="sc" id="sa">Sen 0</span><span class="sc" id="tm">5:00</span><span class="sc" id="sb">Rakip 0</span></div>
 <div id="bc"><span id="b0">A</span><span id="b1">B</span><span id="b2">C</span></div>
-<div id="hpw">Muhafız<div class="bar"><i id="hpb"></i></div></div>
+<div id="hpw"><span id="hpn">Muhafız</span><div class="bar"><i id="hpb"></i></div></div>
 <div id="btns"><button class="rb" id="pul">Darbe<br><small>Q</small></button><button class="rb" id="atk">Saldır<br><small class="kb2">Boşluk</small></button></div>
 <div id="joy"><i></i></div><div id="msg"></div><div id="dn"></div>
 <div class="card" id="start"><div>
@@ -69,6 +69,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 <script type="module">
 import * as THREE from 'three';
+import {heroLoad,makeHero,softEnv,walkPose,spearArm} from '../shared/hero.js';
 const $=id=>document.getElementById(id);
 const V=THREE.Vector3,UP=new V(0,1,0);
 const FINE=matchMedia('(pointer:fine)').matches;if(FINE)document.body.classList.add('fine');
@@ -162,7 +163,7 @@ function mkUnit(team,lead,name){
   const u={team,lead,name,g,body,legs,arm,head,hpS,p:T.base.clone().add(new V((Math.random()-.5)*6,0,(Math.random()-.5)*6)),f:new V(0,0,team?1:-1),hp:100,max:lead?170:110,cool:Math.random(),down:0,ph:Math.random()*6,swing:0,
     dmg:lead?16:10,spd:lead?6.2:5.6,tgt:null,think:0};
   u.hp=u.max;units.push(u);return u;}
-const me=mkUnit(0,true,'Sen');me.max=100+refA*12;me.hp=me.max;me.dmg=(10+slv*1.8)*(1+.06*refS)*.55;me.spd=8;me.hpS.visible=false;
+const me=mkUnit(0,true,'Sen');me.sp=me.arm.children.find(o=>o.isGroup);me.max=100+refA*12;me.hp=me.max;me.dmg=(10+slv*1.8)*(1+.06*refS)*.55;me.spd=8;me.hpS.visible=false;
 ['Elf Lirien','Elf Taren','Elf Mae'].forEach(n=>mkUnit(0,false,n));
 mkUnit(1,true,'Kara Yıldız Komutanı');['Gölge Okçu','Gölge Mızrakçı','Gölge Muhafız'].forEach(n=>mkUnit(1,false,n));
 units.filter(u=>u.team===1).forEach(u=>{u.dmg*=1+Math.min(.4,slv/160);u.max=Math.round(u.max*(1+Math.min(.5,slv/120)));u.hp=u.max;}); // the rival team scales with you
@@ -206,6 +207,18 @@ function goalFor(u){ // allies spread over the beacons the team does not hold ye
   if(u.lead&&u.team===1){return list.reduce((a,b)=>a.p.distanceTo(u.p)<b.p.distanceTo(u.p)?a:b).p;}
   return list[(idx<0?0:idx)%list.length].p;}
 function clampIsland(p){const r=Math.hypot(p.x,p.z/1.15);if(r>RI-2){p.x*=(RI-2)/r;p.z*=(RI-2)/r;}}
+
+// your chosen character (shared/hero.js) replaces the simple shape of your fighter; the elves stay as they are
+const MEH={h:null,v:0,grip:null};
+(async()=>{try{const h=await makeHero(heroLoad().id||'warden','../shared/models/',softEnv(renderer));
+  me.g.traverse(o=>{if((o.isMesh||o.isSprite)&&o!==me.hpS&&!o.geometry?.type?.startsWith('Ring')&&!under(o,me.sp))o.visible=false;});
+  h.group.scale.setScalar(1.25);me.body.add(h.group);const grip=new THREE.Group();me.body.add(grip);grip.add(me.sp);me.sp.position.set(0,0,0);
+  Object.assign(MEH,{h,grip});$("hpn").textContent=h.name;}catch(e){console.warn('hero model',e);}})();
+function under(o,a){for(let p=o;p;p=p.parent)if(p===a)return true;return false;}
+const mhv=new V();
+function poseMe(dt,t){if(!MEH.h)return;const H=MEH.h.rig,mv=me.p.distanceTo(me.lp||me.p)/Math.max(dt,1e-4);me.lp=(me.lp||new V()).copy(me.p);
+  MEH.v+=((mv>.5?1:0)-MEH.v)*Math.min(1,dt*8);walkPose(H,t,MEH.v,me.ph*.95);const ax=-.35-me.swing*1.6;spearArm(H,ax,0);
+  me.body.updateMatrixWorld(true);H.bones.handR.getWorldPosition(mhv);me.body.worldToLocal(mhv);MEH.grip.position.copy(mhv);MEH.grip.rotation.set(ax+.4,0,0);}
 function stepUnit(u,dt,t){
   if(u.down){u.down-=dt;if(u.down<=0){u.down=0;u.hp=u.max;u.p.copy(TEAM[u.team].base).add(new V((Math.random()-.5)*6,0,(Math.random()-.5)*6));u.g.visible=true;burst(u.p.clone().add(new V(0,1,0)),TEAM[u.team].c,20);}return;}
   u.cool=Math.max(0,u.cool-dt);u.swing=Math.max(0,u.swing-dt*3);let mv=new V(),speed=0;
@@ -264,7 +277,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),tgt=me.p.clone().addScaledVector(f,-5.2).add(new V(0,2.9,0)).addScaledVector(new V(-f.z,0,f.x),.6);camPos.lerp(tgt,1-Math.exp(-6*dt));camera.position.copy(camPos);
   if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake*=Math.exp(-8*dt);}
   camera.lookAt(me.p.clone().add(new V(0,1.8,0)).addScaledVector(f,2.5).addScaledVector(new V(-f.z,0,f.x),.5));
-  renderer.render(scene,camera);}
+  poseMe(dt,t);renderer.render(scene,camera);}
 requestAnimationFrame(frame);
 if(/[?&]test\b/.test(location.search))window.BF={units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepBeacons(.05,i*.05);}}};
 </script>

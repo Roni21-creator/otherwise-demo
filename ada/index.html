@@ -104,6 +104,13 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
  #cmb{bottom:calc(env(safe-area-inset-bottom) + 150px)}
  #mm{width:86px;height:86px;top:calc(env(safe-area-inset-top) + 46px)}#qbtn{min-height:34px;font-size:13px}
  #intro ul{font-size:14px;margin:8px 0 12px}#intro h1{font-size:30px}}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-bottom:8px}
+.hwho{background:#14123a;border:2px solid #3a3670;border-radius:10px;color:#e8e6ff;font:600 12px system-ui;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.hwho img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#0b0a24}.hwho.on{border-color:#5ffff0;box-shadow:0 0 10px #5ffff088}.hwho.wait{opacity:.5}
+.hrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}.hrow b{min-width:58px;font-size:13px}
+.hsw{width:28px;height:28px;border-radius:50%;border:2px solid #0008;cursor:pointer}.hsw.on{border-color:#fff;box-shadow:0 0 0 2px #5ffff0}
+.hwear{background:#14123a;border:2px solid #3a3670;border-radius:8px;color:#e8e6ff;padding:6px 10px;font:600 13px system-ui;cursor:pointer}.hwear.on{border-color:#ffcf7a;background:#3a2a10}
+.hnote{font-size:12px;opacity:.75;margin:4px 0}
 </style>
 <script src="../shared/guard.js"></script>
 <script src="../shared/intro.js"></script>
@@ -134,7 +141,7 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 
 <div id="hud">
   <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="bbtn">İnşa</button><button id="qbtn">Görevler</button><button id="menu">Menü</button><button id="helpb" class="kbb">?</button></div>
-  <div class="row"><span class="chip"><span class="lab">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip">Kristal <i id="cr">0</i></span><span class="chip">Biyo-alaşım <u id="al">0</u></span><span class="chip" id="clk">Gündüz</span></div>
+  <div class="row"><span class="chip"><span class="lab" id="hpName">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip">Kristal <i id="cr">0</i></span><span class="chip">Biyo-alaşım <u id="al">0</u></span><span class="chip" id="clk">Gündüz</span></div>
   <div class="row"><button class="chip" id="quest"></button><button class="chip" id="daily"></button><button class="chip" id="evchip"></button></div>
 </div>
 <div id="vig"></div><div id="hurt"></div><canvas id="mm" width="224" height="224"></canvas><div id="wave"></div>
@@ -179,6 +186,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {PEOPLE,SKINS,HAIRS,SLOTS,SEASON,heroLoad,heroSave,portrait,softEnv,prep,rig,glb,makeHero,walkPose,ridePose,spearArm} from '../shared/hero.js';
 {
 const $=i=>document.getElementById(i);
 const RI=60, WALL=19, MAXLV=100;
@@ -1015,71 +1023,69 @@ const P={};
 }
 scene.add(pars);pars.scale.setScalar(CK);
 
-// ---------- Blender models: the sculpted Warden and Star Panther (same files as the look test). Loaded after start; the simple shapes stay until they arrive ----------
-const G={ok:false,pok:false};const WS=1.25,KP=1.45,SEAT=new V(0,1.47,0);
-function glbEnv(){ // a soft violet/teal sky to light the metal and skin, made once from a tiny scene
-  const pm=new THREE.PMREMGenerator(renderer),sc=new THREE.Scene(),geo=new THREE.SphereGeometry(10,32,16),col=[];
-  const top=new THREE.Color('#8a90e8'),mid=new THREE.Color('#3a6a9a'),bot=new THREE.Color('#123236'),c=new THREE.Color();
-  const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>0)c.copy(mid).lerp(top,y);else c.copy(mid).lerp(bot,-y);col.push(c.r,c.g,c.b);}
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));sc.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
-  const sun=new THREE.Mesh(new THREE.SphereGeometry(1.2,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,4.2,3)}));sun.position.set(5,6,4);sc.add(sun);
-  const t=pm.fromScene(sc,.04).texture;pm.dispose();return t;}
-function glbRig(root,glow,env){const bones={},rest={},pos={};
-  root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh)glbPrep(o,glow,env);});
-  root.updateMatrixWorld(true);
-  for(const k in bones){rest[k]={q:bones[k].quaternion.clone(),pw:bones[k].parent.getWorldQuaternion(new THREE.Quaternion())};pos[k]=bones[k].position.clone();}
-  const q=new THREE.Quaternion(),e=new THREE.Euler(),inv=new THREE.Quaternion();
-  return {root,bones,pos,turn(n,x=0,y=0,z=0){const r=rest[n];if(!r)return;q.setFromEuler(e.set(x,y,z));inv.copy(r.pw).invert();bones[n].quaternion.copy(inv).multiply(q).multiply(r.pw).multiply(r.q);}};}
-function glbPrep(o,glow,env){const m=o.material;m.emissiveIntensity=glow;m.envMap=env;m.envMapIntensity=.75;o.castShadow=o.receiveShadow=false;o.frustumCulled=false;
-  for(const k of ['map','normalMap','emissiveMap','roughnessMap'])if(m[k])m[k].anisotropy=4;}
+// ---------- Blender models: the chosen character (8 people or the Warden, shared/hero.js) and the Star Panther. Loaded after start; the simple shapes stay until they arrive ----------
+const G={ok:false,pok:false,env:null,cast:{}};const WS=1.25,KP=1.45,SEAT=new V(0,1.47,0);
 function glbHide(root,keep){root.traverse(o=>{if((o.isMesh||o.isSprite)&&!keep(o))o.visible=false;});}
 function under(o,a){for(let p=o;p;p=p.parent)if(p===a)return true;return false;}
+let heroS=heroLoad(),heroBusy=0;
+/** Put the character with this id on the island (loads it once, then swaps instantly). */
+async function setHero(id){
+  const n=++heroBusy;G.env=G.env||softEnv(renderer);
+  let h;try{h=await(G.cast[id]||(G.cast[id]=makeHero(id,'../shared/models/',G.env).catch(e=>{delete G.cast[id];throw e;})));}catch(e){console.warn('hero model',e);return null;}
+  if(n!==heroBusy)return h;
+  if(!G.grip){glbHide(wBody,o=>under(o,W.spear)||o===W.cape);const grip=new THREE.Group();wBody.add(grip);grip.add(W.spear);W.spear.position.set(0,0,0);W.grip=grip;
+    W.cape.position.set(0,1.72,-.2);W.cape.scale.set(.75,.5,1);G.grip=grip;}
+  if(G.cur)wBody.remove(G.cur.group);h.group.scale.setScalar(WS);wBody.add(h.group);
+  G.cur=h;G.hero=h.rig;G.wMat=h.mat;G.ok=true;heroS.id=h.id;heroSave(heroS);applyLook();
+  const nm=document.getElementById('hpName');if(nm)nm.textContent=h.name;
+  return h;}
 async function loadModels(){
-  let GL;try{GL=(await import('three/addons/loaders/GLTFLoader.js')).GLTFLoader;}catch(e){return;}
-  const env=glbEnv(),ld=new GLTFLoader_(GL),get=n=>new Promise((ok,no)=>ld.load('models/'+n+'.glb',ok,undefined,no));
+  await setHero(heroS.id||'warden');
+  G.env=G.env||softEnv(renderer);const env=G.env;
   try{
-    const [w,h]=await Promise.all([get('warden'),get('head')]);
-    const hero=glbRig(w.scene,1.3,env),gw=new THREE.Group();gw.add(hero.root);
-    const head=h.scene;head.traverse(o=>{if(o.isMesh)glbPrep(o,1,env);});gw.add(head);gw.updateMatrixWorld(true);hero.bones.head.attach(head);
-    hero.root.traverse(o=>{if(o.isMesh&&!G.wMat)G.wMat=o.material;});
-    glbHide(wBody,o=>under(o,W.spear)||o===W.cape);
-    gw.scale.setScalar(WS);wBody.add(gw);
-    // the spear now sits in the right hand of the model
-    const grip=new THREE.Group();wBody.add(grip);grip.add(W.spear);W.spear.position.set(0,0,0);W.grip=grip;
-    W.cape.position.set(0,1.72,-.2);W.cape.scale.set(.75,.5,1);
-    Object.assign(G,{hero,gw,ok:true});applyLook();
-  }catch(e){console.warn('warden model',e);}
-  try{
-    const [p,h]=await Promise.all([get('pars'),get('pars_head')]);
-    const rig=glbRig(p.scene,1.1,env),gp=new THREE.Group();gp.add(rig.root);
+    const [p,h]=await Promise.all([glb('models/pars.glb'),glb('models/pars_head.glb')]);
+    const R=rig(p.scene,1.1,env),gp=new THREE.Group();gp.add(R.root);
     const head=h.scene,at=new V(0,1.70,1.10),k=1.14;head.scale.setScalar(k);head.position.copy(at).multiplyScalar(1-k);gp.add(head);
     const flut=[];
-    for(const r of [rig.root,head])r.traverse(o=>{if(!o.isMesh)return;if(r===head)glbPrep(o,1.1,env);
+    for(const r of [R.root,head])r.traverse(o=>{if(!o.isMesh)return;if(r===head)prep(o,1.1,env);
       const n=o.material.name||'';if(n==='wings')G.wings=o;if(n==='mane')G.mane=o;if(n==='pars')G.pMat=o.material;if(/mane|ruff/.test(n))flut.push(o);});
     flut.forEach(o=>glbFlutter(o,.075));
-    // crown of light (top stage)
     const crown=new THREE.Group(),gold=new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.05,.42)});
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.155,.006,8,48),gold);ring.rotation.x=Math.PI/2;crown.add(ring);
     for(let i=0;i<8;i++){const a=i/8*6.283,c=new THREE.Mesh(new THREE.OctahedronGeometry(.02,0),gold);c.scale.set(.8,i%2?2.2:3.6,.8);c.position.set(Math.cos(a)*.155,i%2?.045:.07,Math.sin(a)*.155);crown.add(c);}
     crown.position.set(0,2.24,.98);gp.add(crown);
     const seat=new THREE.Object3D();seat.position.copy(SEAT);gp.add(seat);
-    gp.updateMatrixWorld(true);rig.bones.head.attach(head);rig.bones.head.attach(crown);rig.bones.chest.attach(seat);
-    // comet sparks along the tail (top stage)
-    const comet=['tail2','tail3','tail4','tail5'].map((b,i)=>{const s=new THREE.Sprite(addGlow(i>2?'#ffcf7a':'#c9a2ff',.55));s.scale.setScalar((.35+i*.15)/KP);rig.bones[b].add(s);return s;});
+    gp.updateMatrixWorld(true);R.bones.head.attach(head);R.bones.head.attach(crown);R.bones.chest.attach(seat);
+    const comet=['tail2','tail3','tail4','tail5'].map((b,i)=>{const s=new THREE.Sprite(addGlow(i>2?'#ffcf7a':'#c9a2ff',.55));s.scale.setScalar((.35+i*.15)/KP);R.bones[b].add(s);return s;});
     glbHide(pBody,o=>(under(o,P.stage[2])&&!o.isMesh&&o.scale.x<1)||under(o,P.crown));
     const pc=P.crown;crown.parent.add(pc);pc.position.copy(crown.position).add(new V(0,.1,0));pc.scale.setScalar(.42);
     gp.scale.setScalar(KP);pBody.add(gp);
-    Object.assign(G,{rig,gp,crown,seat,comet,pw:0,pok:true});applyMount();applyLook();
+    Object.assign(G,{rig:R,gp,crown,seat,comet,pw:0,pok:true});applyMount();applyLook();
   }catch(e){console.warn('pars model',e);}
 }
-function GLTFLoader_(GL){return new GL();}
+// ---------- character screen: pick one of the 9, tint skin and hair, take the Season 1 clothes on and off (the sports layer always stays) ----------
+function openHero(){
+  const cur=G.cur,L=cur&&cur.look;
+  const sw=(list,now,k)=>list.map((c,i)=>`<button class="hsw${c===now?' on':''}" data-a="${k}:${c}" style="background:${c}" aria-label="${k==='sk'?'Ten':'Saç'} rengi ${i+1}"></button>`).join('');
+  let h=`<div class="hgrid">${PEOPLE.map(p=>`<button class="hwho${cur&&cur.id===p.id?' on':''}" data-a="w:${p.id}"><img src="${portrait(p.id,'../shared/models/')}" alt="">${p.name}</button>`).join('')}</div>`;
+  if(L)h+=`<div class="hrow"><b>Ten</b>${sw(SKINS,L.skinColor,'sk')}</div><div class="hrow"><b>Saç</b>${sw(HAIRS,L.hairColor,'hr')}</div>
+    <div class="hrow"><b>${SEASON}</b>${SLOTS.map(([s,l])=>`<button class="hwear${L.worn[s]?' on':''}" data-a="we:${s}">${l}</button>`).join('')}</div><p class="hnote">Kıyafeti çıkarınca spor alt katman (şort ve atlet) her zaman kalır.</p>`;
+  else if(cur)h+=`<p class="hnote">Warden'ın zırh ve pelerin rengi Menü'den değişir.</p>`;
+  else h+=`<p class="hnote">Karakterler yükleniyor…</p>`;
+  dlg('Karakterin',cur?cur.name:'',h,async(a,btn)=>{const [k,v]=a.split(':');
+    if(k==='w'){btn.classList.add('wait');await setHero(v);openHero();return;}
+    if(!L)return;
+    if(k==='sk'||k==='hr'){const f=k==='sk'?'skin':'hair';L[f](v);heroS[f][cur.id]=v;heroSave(heroS);}
+    if(k==='we'){L.wear(v,!L.worn[v]);heroS.off=SLOTS.map(q=>q[0]).filter(q=>!L.worn[q]);heroSave(heroS);}
+    openHero();});
+}
 const gTime={value:0},gGust={value:0};
 function glbFlutter(mesh,amount){mesh.material.onBeforeCompile=s=>{s.uniforms.uTime=gTime;s.uniforms.uGust=gGust;
   s.vertexShader=('uniform float uTime, uGust;\n'+s.vertexShader).replace('#include <begin_vertex>',`#include <begin_vertex>
     float tip = uv.y * uv.y * ${amount.toFixed(3)}, ph = position.x * 5. + position.y * 4. - position.z * 3.;
     transformed += tip * vec3(sin(uTime * (1.6 + 5. * uGust) + ph), .7 * sin(uTime * (2.1 + 6. * uGust) + ph * 1.3) + .5 * uGust, .5 * sin(uTime * 1.3 + ph) - .9 * uGust);`);};}
 function glbMountLook(m){if(!G.pok)return;if(G.wings)G.wings.visible=m>=2;if(G.mane)G.mane.visible=m>=1;G.crown.visible=m>=3;G.comet.forEach(c=>c.visible=m>=3);}
-const gv=new V(),gv2=new V();
+const gv=new V();
 /** Each frame: pose the bones of both models from the same state the old shapes used. */
 function glbPose(dt,t,mag,pm,ax,ext){gTime.value=t;
   if(G.pok){const R=G.rig,T=R.turn,v=Math.min(1,pm*1.2),idle=1-v,b=Math.sin(t*1.5);
@@ -1097,26 +1103,12 @@ function glbPose(dt,t,mag,pm,ax,ext){gTime.value=t;
       T('wlo'+a,0,0,k*(idle*.03*Math.sin(t*1.5-.5)+v*.22*lag));T('wha'+a,0,0,k*(idle*.05*Math.sin(t*1.5-1)+v*.26*Math.sin(w*.5-1.5)));}
     G.crown.rotation.y=t*.6;
     pBody.position.y*=.35; // the model's own hips carry the gallop bounce
-    if(mounted){pars.updateMatrixWorld(true);G.seat.getWorldPosition(gv);warden.position.copy(gv);warden.position.y-=.81*WS*CK;}
+    if(mounted){pars.updateMatrixWorld(true);G.seat.getWorldPosition(gv);warden.position.copy(gv);warden.position.y-=.81*WS*CK*(G.cur?G.cur.tall:1);}
   }
   if(!G.ok)return;
-  const H=G.hero,T=H.turn,sw=Math.sin(walkPh),C=Math.cos(walkPh),b=Math.sin(t*1.7);
-  H.bones.hips.position.copy(H.pos.hips);
-  if(mounted){const v=Math.min(1,pm),sway=Math.cos(G.pw+.6)*v;
-    T('hips',.10+.16*v+.07*sway,0,0);T('spine',.04+.12*v-.05*sway,0,0);T('chest',.02+.10*v+.012*b,0,0);T('head',-.10-.20*v,0,0);
-    for(const [a,k] of [['L',1],['R',-1]]){T('thigh'+a,-1.12-.12*v,0,.44*k);T('shin'+a,.98+.30*v,0,0);T('foot'+a,-.22,0,0);}
-    T('armL',-.62-.22*v+.05*sway,0,-.30);T('foreL',-.62,0,-.30);T('handL',.1,0,0);
-  }else{const v=Math.min(1,mag*1.3),idle=1-v,S=sw;
-    H.bones.hips.position.y+=-.018+v*(.035*Math.abs(C)-.045)+.004*b;
-    T('hips',.10*v,.10*S*v-.12*idle,.03*idle);T('spine',.05*v+.012*b,0,-.02*idle);T('chest',.03*v+.014*b,-.18*S*v+.10*idle,-.015*idle);
-    T('head',-.08*v,.10*S*v+.16*idle*Math.sin(t*.43),0);
-    T('thighL',-.62*S*v-.07*idle,0,.02*idle-.07*v);T('thighR',.62*S*v+.05*idle,0,-.01*idle+.07*v);
-    T('shinL',v*.85*Math.max(0,C)+.10*idle+.12*v,0,0);T('shinR',v*.85*Math.max(0,-C)+.05*idle+.12*v,0,0);
-    T('footL',v*(.25*S-.1)-.03*idle,0,0);T('footR',v*(-.25*S-.1)-.08*idle,0,0);
-    T('armL',.55*S*v+.06*idle,0,-.10*idle-.26*v-.012*b);T('foreL',-.55*v-.28*idle,0,-.06);T('handL',0,0,0);
-  }
-  // spear arm: the same swing the attacks give the old arm
-  T('armR',ax*.85,0,.18);T('foreR',-.35+Math.min(0,ext)*.5,0,0);T('handR',0,0,0);
+  const H=G.hero;
+  if(mounted)ridePose(H,t,Math.min(1,pm),Math.cos(G.pw+.6)*Math.min(1,pm));else walkPose(H,t,Math.min(1,mag*1.3),walkPh);
+  spearArm(H,ax,ext);
   wBody.updateMatrixWorld(true);H.bones.handR.getWorldPosition(gv);wBody.worldToLocal(gv);
   W.grip.position.copy(gv);W.grip.rotation.set(ax,0,0);W.spear.position.y=-.15-ext;
 }
@@ -2092,10 +2084,10 @@ function openMenu(){
     ${st.owned.length?'<h3 style="margin:12px 0 4px">Etkinlik gardırobu</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+st.owned.filter(cosDef).map(k=>{const d=cosDef(k),v=k.split(':')[1],on=(d.type==='cape'?st.cape:d.type==='armor'?st.armor:d.type==='pars'?st.parsSkin:st.trail)===v;return `<button class="sb" style="width:auto;padding:0 12px;border-color:${d.col}${on?';background:'+d.col+'44':''}" data-a="w:${k}">${d.name}</button>`;}).join('')+'</div>':''}
     ${st.armor!=='std'||st.parsSkin!=='std'||st.trail!=='std'?'<button class="sb" data-a="std">Zırh, Pars ve izi varsayılana döndür</button>':''}
     <p class="note" style="font-size:12px;opacity:.75">Yeni pelerinler başarımlarla, etkinlik görünümleri aylık etkinliğin ücretsiz yolunda açılır.</p>
-    <h3 style="margin:12px 0 4px">Oyun</h3><button class="sb" data-a="help">Kontroller${TOUCH?'':' (H)'}</button><button class="sb" data-a="tut">Eğitimi yeniden oyna</button><button class="sb" data-a="intro">Girişi izle (Lumora'nın parçalanışı)</button>
+    <h3 style="margin:12px 0 4px">Oyun</h3><button class="sb" data-a="hero">Karakter seç (8 karakter + Warden)</button><button class="sb" data-a="help">Kontroller${TOUCH?'':' (H)'}</button><button class="sb" data-a="tut">Eğitimi yeniden oyna</button><button class="sb" data-a="intro">Girişi izle (Lumora'nın parçalanışı)</button>
     <button class="sb" data-a="bak">Kayıt yedeği (dışa ve içe aktar)</button><button class="sb" data-a="par">Ebeveyn ayarı (günlük süre sınırı)</button>
     <button class="sb" data-a="home">Kaydet ve ana menüye dön</button>`,a=>{
-      if(a==='help'){openHelp();return;}if(a==='tut'){$('dlg').style.display='none';tutStart();return;}if(a==='intro'){$('dlg').style.display='none';OWIntro.play();return;}
+      if(a==='hero'){openHero();return;}if(a==='help'){openHelp();return;}if(a==='tut'){$('dlg').style.display='none';tutStart();return;}if(a==='intro'){$('dlg').style.display='none';OWIntro.play();return;}
       if(a==='bak'){$('dlg').style.display='none';window.OWGuard&&OWGuard.openBackup(save);return;}if(a==='par'){$('dlg').style.display='none';window.OWGuard&&OWGuard.openSettings();return;}
       if(a==='music'){SET.music=SET.music===false;saveSet();initAudio();}
       if(a==='mute'){SET.mute=!SET.mute;saveSet();if(!SET.mute){initAudio();sfx('ui');}}
@@ -2375,7 +2367,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 boot();
-loadModels();
+loadModels().then(()=>{if(!localStorage.getItem('otherwise-hero-seen')){localStorage.setItem('otherwise-hero-seen','1');if($('dlg').style.display!=='grid')openHero();}});
 
 $('load').style.display='none';$('go').style.display='inline-block';
 $('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();initAudio();onStart();});
@@ -2393,7 +2385,7 @@ function onStart(){
   if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
-if(/[?&]test\b/.test(location.search))window.OW={mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
+if(/[?&]test\b/.test(location.search))window.OW={openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
 addEventListener('owguard-lock',()=>{save();$('dlg').style.display='none';});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);
