@@ -43,7 +43,7 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
 <body>
 <header class="hero"><div>
   <h1>OTHERWISE</h1>
-  <p class="sub">Lumora'yı Çürüme'den kurtar: elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme · v0.5</p>
+  <p class="sub">Lumora'yı Çürüme'den kurtar: elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme · v0.7</p>
 </div></header>
 <main>
   <a class="play" href="ada/">Adaya in ▸</a>
@@ -56,10 +56,13 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
   <h2>Nasıl oynanır</h2>
   <ol>
     <li>Adaya in. Şehrin içi güvenli, surların dışında Çürüme dolaşıyor. Gece daha tehlikeli ama daha kazançlı.</li>
+    <li><b>Hikâye:</b> Lumora bir karadeliğin yörüngesine yakalanıp yüzen adalara bölündü. Senin adan bunlardan biri. Girişi yeniden izlemek için aşağıdaki <b>Girişi izle</b>'ye bas.</li>
     <li>Muhtar Aelira'yla konuş, Lumora'nın hikâyesini başlat. Mini haritadaki ★ seni hedefe götürür.</li>
     <li>Her gün 3 yeni günlük görev ve bir günlük sandık seni bekler. Bir gün oynamazsan hiçbir şey kaybetmezsin.</li>
     <li>Her hafta 5 haftalık görev, haftalık sandık ve Yüzbaşı Kaelen'le <b>Haftanın Devi</b> avı. Her ay bir <b>aylık etkinlik</b>: Ozan Mirel'in hikâyesi, adada etkinlik eşyaları, ayın canavarı ve ücretsiz ödül yolu (ücretli Yıldız Geçişi bu demoda yalnızca önizleme).</li>
     <li>Adanın vahşi tarafında şelaleleri, taş kemerleri ve eski Muhafız kalıntılarını keşfet. 6 <b>Muhafız Taşı</b>'nı oku, adanın eski hikâyesini öğren.</li>
+    <li>Üstteki <b>İnşa</b> tuşuyla adanı kendin süsle: fener, çiçek, kristal, ağaç, çeşme, heykel, kemer… Yerleştir, döndür, istersen kaldır.</li>
+    <li>Gökyüzüne bakmak için ekranı parmağınla aşağı çek: güneşi ve Lumora'yı parçalayan karadeliği görürsün.</li>
     <li>Başında <b>!</b> olan elflere yardım et, kayıp elfleri kurtar: şehrin mutluluğu artar.</li>
     <li>Kristal çıkar, Pazar'da takas yap, binaları yükselt. Meteor yağmurunu ve Çürüme Yuvası'nı kaçırma.</li>
     <li>Tohum topla (Öz), yabani yaratıklardan gen örneği al, Çürüme'yi arındır.</li>
@@ -69,12 +72,15 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
     <li>Öz ve gen örnekleriyle Yıldız Pars'ı ve efsane savaşçıları yükselt.</li>
   </ol>
   <p class="note">Bu bir deneme sürümüdür. Hesap yok, reklam yok, satın alma yok, hiçbir veri toplanmaz ya da gönderilmez. İlerleme yalnızca bu cihazın tarayıcısında saklanır. Tarayıcı verisi silinirse ilerleme kaybolur: <b>Kayıt yedeği</b> ile kodunu ya da dosyanı sakla. Ebeveynler <b>Ebeveyn ayarı</b>'ndan günlük süre sınırı koyabilir. Oyun yatay ekranda oynanır, bilgisayarda klavye ve fareyle de oynanır. Eğim ile yönlendirme için adada <b>Eğim</b> düğmesine bas.</p>
-  <div class="tools"><button id="bak">Kayıt yedeği</button><button id="par">Ebeveyn ayarı</button><button id="reset">İlerlemeyi sıfırla</button></div>
+  <div class="tools"><button id="intro">Girişi izle</button><button id="bak">Kayıt yedeği</button><button id="par">Ebeveyn ayarı</button><button id="reset">İlerlemeyi sıfırla</button></div>
 </main>
 <script src="shared/guard.js"></script>
+<script src="shared/intro.js"></script>
 <script>
 (function(){
   OWGuard.counting=false; // the menu page does not count play time
+  document.getElementById('intro').addEventListener('click',function(){OWIntro.play();});
+  try{if(!localStorage.getItem('otherwise-intro')){localStorage.setItem('otherwise-intro','1');OWIntro.play();}}catch(e){}
   document.getElementById('bak').addEventListener('click',function(){OWGuard.openBackup();});
   document.getElementById('par').addEventListener('click',function(){OWGuard.openSettings();});
   var g=function(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};

@@ -106,6 +106,7 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
  #intro ul{font-size:14px;margin:8px 0 12px}#intro h1{font-size:30px}}
 </style>
 <script src="../shared/guard.js"></script>
+<script src="../shared/intro.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
 </head>
 <body>
@@ -273,15 +274,35 @@ const C={teal:new THREE.Color('#1f9e8c'),tealD:new THREE.Color('#0f5a5c'),vio:ne
     post.setMatrixAt(k,tmpM.compose(v.set(x,y,z),tmpQ.identity(),s));cap.setMatrixAt(k,tmpM.compose(v.set(x,y+1.8,z),tmpQ,s));}
   scene.add(post,cap);
 }
+const SKY={};
 { // sky
   const g=new THREE.BufferGeometry(),a=new Float32Array(2000*3),v=new V();
   for(let i=0;i<2000;i++){v.randomDirection().multiplyScalar(600+Math.random()*200);a.set([v.x,v.y,v.z],i*3);}
   g.setAttribute('position',new THREE.BufferAttribute(a,3));
   scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:2.6,map:glowTex,transparent:true,depthWrite:false,color:'#dfe8ff',fog:false})));
-  const moon=new THREE.Mesh(new THREE.SphereGeometry(34,32,24),new THREE.MeshStandardMaterial({color:'#7a4fd0',emissive:'#3a1a80',emissiveIntensity:.7,roughness:1,fog:false}));
-  moon.position.set(-300,170,-360);scene.add(moon);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(46,66,64),new THREE.MeshBasicMaterial({color:'#ffb547',transparent:true,opacity:.3,side:THREE.DoubleSide,fog:false}));
-  ring.position.copy(moon.position);ring.rotation.set(1.2,.3,.2);scene.add(ring);
+  // the black hole whose orbit tore Lumora apart: drawn once on a canvas, shown as a big far billboard
+  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),C=256,R=58;
+  let gr=x.createRadialGradient(C,C,R,C,C,250);gr.addColorStop(0,'rgba(255,150,70,.55)');gr.addColorStop(.35,'rgba(150,70,220,.22)');gr.addColorStop(1,'rgba(40,10,90,0)');
+  x.fillStyle=gr;x.fillRect(0,0,512,512);
+  const disk=(from,to)=>{for(let i=0;i<26;i++){const k=i/25,rx=R*(1.35+k*1.25),ry=rx*.2;
+    const g=x.createLinearGradient(C-rx,0,C+rx,0);g.addColorStop(0,`rgba(255,${235-k*80|0},${190-k*120|0},${.9-k*.6})`);g.addColorStop(.5,`rgba(255,${150-k*60|0},60,${.55-k*.4})`);g.addColorStop(1,`rgba(200,90,255,${.45-k*.35})`);
+    x.strokeStyle=g;x.lineWidth=3.2;x.beginPath();x.ellipse(C,C,rx,ry,0,from,to);x.stroke();}};
+  disk(Math.PI,Math.PI*2); // far half of the disk, behind the hole
+  for(let i=0;i<12;i++){const k=i/11;x.strokeStyle=`rgba(255,${210-k*70|0},${150-k*80|0},${.75-k*.6})`;x.lineWidth=3;x.beginPath();x.ellipse(C,C-R*.15,R*(1.12+k*.55),R*(1.05+k*.5),0,Math.PI*1.03,Math.PI*1.97);x.stroke();} // light bent over the top
+  x.fillStyle='#000';x.beginPath();x.arc(C,C,R,0,7);x.fill();
+  x.strokeStyle='rgba(255,236,200,.95)';x.lineWidth=2.5;x.beginPath();x.arc(C,C,R*1.04,0,7);x.stroke(); // photon ring
+  disk(0,Math.PI); // near half, in front of the hole
+  const bhTex=new THREE.CanvasTexture(c);bhTex.colorSpace=THREE.SRGBColorSpace;
+  const bh=new THREE.Sprite(new THREE.SpriteMaterial({map:bhTex,transparent:true,depthWrite:false,fog:false}));
+  bh.material.rotation=-.32;bh.scale.set(820,820,1);bh.position.set(-400,170,-460);scene.add(bh);SKY.bh=bh;
+  // rock dust spiralling into it
+  const DN=90,dg=new THREE.BufferGeometry(),da=new Float32Array(DN*3);dg.setAttribute('position',new THREE.BufferAttribute(da,3));
+  const dust=new THREE.Points(dg,new THREE.PointsMaterial({size:3.2,map:glowTex,transparent:true,depthWrite:false,color:'#ffc08a',fog:false,blending:THREE.AdditiveBlending}));
+  scene.add(dust);SKY.dust={g:dg,a:da,p:Array.from({length:DN},()=>({r:60+Math.random()*120,t:Math.random()*6.3}))};
+  // the sun: a bright glow that crosses the sky with the day
+  const sunS=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffe2a8',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  sunS.scale.set(150,150,1);const sunC=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#fffaf0',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sunC.scale.set(46,46,1);
+  scene.add(sunS,sunC);SKY.sunS=sunS;SKY.sunC=sunC;
 }
 
 // ---------- neighbour islands drifting on irregular orbits ----------
@@ -1055,7 +1076,7 @@ function gainXp(x){
 }
 
 // ---------- input ----------
-const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0},keys={};
+const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0,y:0},keys={};let pitchK=0; // drag up/down tilts the camera so the sky (sun, black hole) can be seen
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(window.OWGuard&&OWGuard.locked){keys[e.code]=false;return;}
   const open=$('dlg').style.display==='grid'||$('panel').style.display==='grid';
   if(e.code==='Escape'&&BLD.on&&!open){buildMode(false);return;}
@@ -1076,17 +1097,17 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoomK=Math.max(.65,Math.min(1
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();
   if(e.pointerType==='mouse'){ // PC: drag looks around, a quick left click attacks
-    if(look.id===null){look.id=e.pointerId;look.x=e.clientX;}if(e.button===0){click.x=e.clientX;click.y=e.clientY;click.t=performance.now();click.id=e.pointerId;}
+    if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}if(e.button===0){click.x=e.clientX;click.y=e.clientY;click.t=performance.now();click.id=e.pointerId;}
     try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}
   if(e.clientX<innerWidth*0.5&&joy.id===null){
     joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;
     const j=$('joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.style.display='block';$('knob').style.transform='';
-  }else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;}
+  }else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{
   if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`;}
-  else if(e.pointerId===look.id){camF.applyAxisAngle(UP,-(e.clientX-look.x)*0.008);look.x=e.clientX;}
+  else if(e.pointerId===look.id){camF.applyAxisAngle(UP,-(e.clientX-look.x)*0.008);pitchK=Math.max(-.5,Math.min(1,pitchK+(e.clientY-look.y)*0.006));look.x=e.clientX;look.y=e.clientY;}
 });
 const tilt={on:false,b0:null,g0:0,x:0,y:0,seen:false};
 function onOri(e){if(e.beta==null)return;tilt.seen=true;if(tilt.b0===null){tilt.b0=e.beta;tilt.g0=e.gamma;}
@@ -1291,13 +1312,13 @@ const npcOf=id=>elves.find(e=>e.role&&e.role.id===id);
 
 // ---------- story: chapters told on cards, a quest chain that follows them ----------
 const CH=[
- {n:'Bölüm 1 · Uyanış',at:0,txt:'Yüzen ada Lumora, Gök Denizi\'nin üstünde süzülür. Ama aşağıdan Çürüme yükseliyor: dokunduğu her şeyin ışığını söndüren kara bir sis. Sen adanın son Muhafızısın. Muhtar Aelira seni bekliyor.'},
+ {n:'Bölüm 1 · Uyanış',at:0,txt:'Lumora bir zamanlar tek parça, ışıl ışıl bir gezegendi. Bir karadeliğin yörüngesine yakalanınca binlerce yüzen adaya bölündü. Senin adan şimdi güneşin etrafında süzülüyor. Ama karadelikten sızan Çürüme yükseliyor: dokunduğu her şeyin ışığını söndüren kara bir sis. Sen adanın son Muhafızısın. Muhtar Aelira seni bekliyor.'},
  {n:'Bölüm 2 · Kankanın Bağı',at:4,txt:'Yıldız Pars seninle büyüdü. Elfler, Muhafız ile Pars birlikte koşarken Çürüme\'nin geri çekildiğini anlatır. Şimdi bu bağı sınama zamanı.'},
  {n:'Bölüm 3 · Şehri Büyüt',at:7,txt:'Güçlü bir Muhafız tek başına yetmez. Şehir büyürse surlar sağlamlaşır, kuleler daha sert ateş eder, elfler umutlanır. Aelira, Fenno ve Lysa yardımını bekliyor.'},
  {n:'Bölüm 4 · Gecenin Sırrı',at:11,txt:'Geceleri Çürüme hızlanıyor. Ama Yüzbaşı Kaelen bir sır biliyor: karanlıkta arındırılan Çürüme ışığa döner ve daha çok Öz bırakır.'},
  {n:'Bölüm 5 · Büyük İstila',at:12,txt:'Gözcüler adanın kenarında kara bir ordu gördü. Çürüme Devi bütün gücüyle şehre yürüyor. Kaelen doğu kapıda seni bekliyor. Kuleler de seninle savaşacak.'},
  {n:'Bölüm 6 · Üç Işık Parçası',at:13,txt:'İstila püskürtüldü ama Işık Ağacı\'nın kalbi çatlamış. Onu iyileştirmek için üç Işık Parçası gerek: biri Çürüme Yuvası\'nda, biri arenanın şampiyonlarında, biri gecenin karanlığında.'},
- {n:'Son · Işık Geri Döndü',at:17,txt:'Üç parça Işık Ağacı\'nın kalbine yerleşti. Ada yeniden parlıyor, elfler şarkı söylüyor. Ama Gök Denizi\'nde başka adalar da var... Muhafızın işi bitmez: her gün yeni günlük görevler ve devriyeler seni bekliyor.'}];
+ {n:'Son · Işık Geri Döndü',at:17,txt:'Üç parça Işık Ağacı\'nın kalbine yerleşti. Ada yeniden parlıyor, elfler şarkı söylüyor. Ama Gök Denizi\'nde Lumora\'nın başka parçaları da var. Bir gün hepsi yeniden birleşecek... Muhafızın işi bitmez: her gün yeni günlük görevler ve devriyeler seni bekliyor.'}];
 const QUESTS=[
  {t:'Muhtar Aelira ile konuş',ev:'talk_muhtar',n:1,r:{oz:30},npc:'muhtar',tip:'Elf Salonu\'nun önünde bekliyor.'},
  {t:'5 Öz tohumu topla',ev:'seed',n:5,r:{oz:40},tip:'Surların dışındaki amber ışıklar.'},
@@ -1652,6 +1673,15 @@ function updWorld(dt,rdt,t,mag){
   st.clock=(st.clock+dt)%DAY;const L=dayL(),n=isNight();
   sun.intensity=.25+1.85*L;hemi.intensity=.45+.8*L;rim.intensity=.6+.6*(1-L);
   scene.background.copy(bgNight).lerp(bgDay,L);scene.fog.color.copy(fogNight).lerp(fogDay,L);
+  { // sun path and black-hole dust
+    const th=(st.clock/DAY)*Math.PI*2,v=new V(Math.sin(th)*.85,Math.cos(th)*.12+.02,.6).normalize();
+    SKY.sunS.position.copy(v).multiplyScalar(640);SKY.sunC.position.copy(SKY.sunS.position);SKY.sunS.material.opacity=SKY.sunC.material.opacity=THREE.MathUtils.clamp(v.y*12+.4,0,1);
+    sun.position.set(v.x*100,Math.max(v.y,.15)*100,v.z*100);
+    const D=SKY.dust,c=SKY.bh.position,ca=Math.cos(-.32),sa=Math.sin(-.32);
+    for(let i=0;i<D.p.length;i++){const q=D.p[i];q.t+=dt*(40/q.r);q.r-=dt*(6+300/q.r);if(q.r<36){q.r=150+Math.random()*40;q.t=Math.random()*6.3;}
+      const ex=Math.cos(q.t)*q.r,ey=Math.sin(q.t)*q.r*.2;D.a[i*3]=c.x+ex*ca-ey*sa;D.a[i*3+1]=c.y+ex*sa+ey*ca;D.a[i*3+2]=c.z+30;}
+    D.g.attributes.position.needsUpdate=true;
+  }
   $('vig').style.opacity=n?1:0;
   if(wasNight!==null&&n!==wasNight)toast(n?'Gece çöktü: Çürüme hızlandı ama 1,5 kat Öz bırakıyor.':'Gün doğdu. Işık Ağacı dinleniyor.',3000);
   if(n!==wasNight){$('clk').textContent=n?'Gece':'Gündüz';$('clk').style.color=n?'#c9a2ff':'';}
@@ -1769,10 +1799,10 @@ function openMenu(){
     ${st.owned.length?'<h3 style="margin:12px 0 4px">Etkinlik gardırobu</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+st.owned.filter(cosDef).map(k=>{const d=cosDef(k),v=k.split(':')[1],on=(d.type==='cape'?st.cape:d.type==='armor'?st.armor:d.type==='pars'?st.parsSkin:st.trail)===v;return `<button class="sb" style="width:auto;padding:0 12px;border-color:${d.col}${on?';background:'+d.col+'44':''}" data-a="w:${k}">${d.name}</button>`;}).join('')+'</div>':''}
     ${st.armor!=='std'||st.parsSkin!=='std'||st.trail!=='std'?'<button class="sb" data-a="std">Zırh, Pars ve izi varsayılana döndür</button>':''}
     <p class="note" style="font-size:12px;opacity:.75">Yeni pelerinler başarımlarla, etkinlik görünümleri aylık etkinliğin ücretsiz yolunda açılır.</p>
-    <h3 style="margin:12px 0 4px">Oyun</h3><button class="sb" data-a="help">Kontroller${TOUCH?'':' (H)'}</button><button class="sb" data-a="tut">Eğitimi yeniden oyna</button>
+    <h3 style="margin:12px 0 4px">Oyun</h3><button class="sb" data-a="help">Kontroller${TOUCH?'':' (H)'}</button><button class="sb" data-a="tut">Eğitimi yeniden oyna</button><button class="sb" data-a="intro">Girişi izle (Lumora'nın parçalanışı)</button>
     <button class="sb" data-a="bak">Kayıt yedeği (dışa ve içe aktar)</button><button class="sb" data-a="par">Ebeveyn ayarı (günlük süre sınırı)</button>
     <button class="sb" data-a="home">Kaydet ve ana menüye dön</button>`,a=>{
-      if(a==='help'){openHelp();return;}if(a==='tut'){$('dlg').style.display='none';tutStart();return;}
+      if(a==='help'){openHelp();return;}if(a==='tut'){$('dlg').style.display='none';tutStart();return;}if(a==='intro'){$('dlg').style.display='none';OWIntro.play();return;}
       if(a==='bak'){$('dlg').style.display='none';window.OWGuard&&OWGuard.openBackup(save);return;}if(a==='par'){$('dlg').style.display='none';window.OWGuard&&OWGuard.openSettings();return;}
       if(a==='music'){SET.music=SET.music===false;saveSet();initAudio();}
       if(a==='mute'){SET.mute=!SET.mute;saveSet();if(!SET.mute){initAudio();sfx('ui');}}
@@ -1918,12 +1948,12 @@ function frame(){
 
   // camera
   const wy=warden.position.y,back=(mounted?12:9.5)*zoomK,upOff=(mounted?7.6:5.8)*zoomK;
-  camTgt.set(pN.x,wy+upOff,pN.z).addScaledVector(camF,-back);
+  camTgt.set(pN.x,wy+upOff*(1-pitchK*.75),pN.z).addScaledVector(camF,-back*(1-pitchK*.2));
   if(first){camPos.copy(camTgt);first=false;}
   camPos.lerp(camTgt,1-Math.exp(-6*dt));
   camera.position.copy(camPos);
   if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;camera.position.z+=(Math.random()-.5)*shake;shake*=Math.exp(-9*rdt);}
-  camera.lookAt(tmp.set(pN.x,wy+1.6,pN.z).addScaledVector(camF,2.5));
+  camera.lookAt(tmp.set(pN.x,wy+1.6+pitchK*5.5,pN.z).addScaledVector(camF,2.5));
   pLight.position.copy(warden.position).add(new V(0,2.5,0));
 
   const wp=warden.position;
@@ -2058,7 +2088,7 @@ function onStart(){
   if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
-if(/[?&]test\b/.test(location.search))window.OW={mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF};
+if(/[?&]test\b/.test(location.search))window.OW={mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,pitch:v=>pitchK=v};
 addEventListener('owguard-lock',()=>{save();$('dlg').style.display='none';});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);
