@@ -82,7 +82,7 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 #mm{position:fixed;left:auto;bottom:auto;inset:auto;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 56px);width:112px;height:112px;border-radius:50%;border:1px solid rgba(167,123,255,.5);background:rgba(10,8,34,.55);pointer-events:none}
 #pulse{border-color:var(--amber);background:rgba(90,60,10,.78)}
 #pulse:disabled{opacity:.5}
-#dlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,3,16,.72);z-index:4;padding:16px;overflow:auto}
+#dlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(4,3,16,.72);z-index:6;padding:16px;overflow:auto}
 #dlg>div{width:min(460px,100%);background:#120d33;border:1px solid rgba(255,181,71,.5);border-radius:18px;padding:18px;max-height:92vh;overflow:auto}
 #dlg h2{margin:0 0 4px;font-size:21px}#dlg .who{color:var(--amber);font-size:13px;font-weight:800}
 #dlg .say{font-size:15px;margin:10px 0;color:#f2efff}
@@ -130,6 +130,21 @@ body.fine #joy{display:none}#joy.on{opacity:1}
 #wpn{right:100px;bottom:0}#pulse{right:92px;bottom:74px}#mnt{right:14px;bottom:102px}#fly{right:84px;bottom:146px}
 @media (max-height:500px){#btns{width:200px;height:180px}#atk{width:80px;height:80px}#wpn{right:90px}#pulse{right:82px;bottom:66px}#mnt{right:10px;bottom:92px}#fly{right:74px;bottom:128px}#joy{left:calc(env(safe-area-inset-left) + 100px);top:calc(100% - env(safe-area-inset-bottom) - 92px)}}
 #mnt small,#fly small,#wpn small{display:block;font-size:9px;opacity:.75}
+
+/* v0.13 weapon bar (2 slots) + bag, bottom centre */
+#wpn{display:none!important}
+#wbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:6px;align-items:flex-end;z-index:3}
+body.building #wbar{display:none}
+#wbar .ws{position:relative;width:92px;height:46px;border-radius:10px;border:2px solid rgba(255,255,255,.22);background:rgba(10,8,34,.62);display:flex;align-items:center;gap:4px;padding:0 6px;color:#fff;font-size:11px;font-weight:700;text-align:left;line-height:1.05}
+#wbar .ws svg{width:34px;height:34px;flex:none}
+#wbar .ws.on{border-color:var(--teal);background:rgba(20,80,86,.8);box-shadow:0 0 14px rgba(63,240,208,.5)}
+#wbar .ws.off{opacity:.38}
+#wbar .ws i{position:absolute;left:4px;top:1px;font-style:normal;font-size:9px;opacity:.6}
+#wbar .ws em{display:block;font-style:normal;font-size:10px;color:var(--amber)}
+#bagb{width:46px;height:46px;border-radius:10px;border:2px solid rgba(255,181,71,.55);background:rgba(40,26,10,.7);padding:5px}#bagb svg{width:100%;height:100%}
+@media (max-height:500px){#wbar .ws{width:82px;height:40px}#wbar .ws svg{width:28px;height:28px}#bagb{width:40px;height:40px}#acts{bottom:calc(env(safe-area-inset-bottom) + 60px)!important}}
+.inv{display:grid;grid-template-columns:44px 1fr auto;gap:6px 10px;align-items:center;margin:6px 0}.inv svg{width:40px;height:40px}.inv small{opacity:.75}
+.inv .sb{width:auto;padding:0 10px;min-height:32px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22);opacity:.8}.inv .sb.on{opacity:1}.inv .sb.on{border-color:var(--teal);background:rgba(20,80,86,.8)}
 </style>
 <script src="../shared/guard.js"></script>
 <script src="../shared/intro.js"></script>
@@ -179,6 +194,7 @@ body.fine #joy{display:none}#joy.on{opacity:1}
 </div>
 <div id="flyud"><button class="rb" id="fup" data-k="R">▲</button><button class="rb" id="fdn" data-k="V">▼</button>
 </div>
+<div id="wbar"><button class="ws" data-s="0"></button><button class="ws" data-s="1"></button><button id="bagb" aria-label="Çanta"></button></div>
 <div id="cmb"></div><div id="xh"><i></i><b></b></div>
 
 <div id="dlg"><div><h2 id="dh"></h2><div class="who" id="dw"></div><div id="db"></div><button id="dclose">Kapat</button></div></div>
@@ -1200,7 +1216,7 @@ function updStone(dt){
 // ---------- refining +1 to +9 at Ocakçı Thalor's forge: the item glows brighter; a failed try costs only (half the) materials, never the item ----------
 const REF_CH=[100,100,100,90,80,70,60,50,40];
 const refCost=n=>({oz:60+n*45,cry:[1,1,2,2,3,3,4,5,6][n],alloy:[1,2,2,3,3,4,5,6,7][n]});
-const REF_NAME={s:'Biyo-mızrak',a:'Muhafız zırhı'};
+const REF_NAME={s:'Silah çekirdeği',a:'Muhafız zırhı'};
 const refChance=k=>Math.min(100,REF_CH[st.ref[k]]+st.rpity[k]*10);
 function refLook(){
   const s=st.ref.s,a=st.ref.a;
@@ -1346,7 +1362,7 @@ function boot(){
   parsN.copy(pN).add(new V(1.8,0,1.5));
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null')||{};const c9=v=>Math.max(0,Math.min(9,v|0));
     if(s.ref)st.ref={s:c9(s.ref.s),a:c9(s.ref.a)};if(s.rpity)st.rpity={s:Math.min(6,s.rpity.s|0),a:Math.min(6,s.rpity.a|0)};
-    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;if(typeof s.wpn==='string')st.wpn=s.wpn;if(typeof s.flyTry==='string')st.flyTry=s.flyTry;}catch(e){}
+    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;if(typeof s.wpn==='string')st.wpn=s.wpn;if(Array.isArray(s.slots))st.slots=s.slots;if(typeof s.flyTry==='string')st.flyTry=s.flyTry;}catch(e){}
   blights.forEach(respawnBlight);rebuildDeco();applyMount();refLook();collectCamBlock();
   pets.forEach((p,i)=>p.p.set(10+(i-1)*2.5,0,12));
   buildings.forEach((b,i)=>{lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;});
@@ -1354,7 +1370,7 @@ function boot(){
 }
 function save(){
   if(window.OWGuard&&OWGuard.importing)return;
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen','wpn','flyTry'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slots','slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen','wpn','flyTry'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
@@ -1402,7 +1418,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(e.code==='KeyB'){buildMode(!BLD.on);return;}
   if(BLD.on){if(e.code==='KeyZ'){$('bprev').click();return;}if(e.code==='KeyX'){$('bnext').click();return;}if(e.code==='KeyR'){BLD.rot+=Math.PI/4;return;}if(e.code==='Enter'){doPlace();return;}if(e.code==='Delete'||e.code==='Backspace'){doRemove();return;}if(e.code==='Space'){e.preventDefault();return;}}
   if(e.code==='KeyJ'||e.code==='Tab'){openQuests();return;}if(e.code==='KeyK'){openEvent();return;}if(e.code==='KeyH'){openHelp();return;}if(e.code==='KeyU'){renderPanel();$('panel').style.display='grid';return;}if(e.code==='KeyC'&&!e.repeat)callPars();
-  keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(!e.repeat){attack();tutS.atk++;}}if(e.repeat)return;if(e.code==='KeyE')toggleMount();if(e.code==='KeyX')cycleWeapon();if(e.code==='KeyT')toggleFly();if(e.code==='KeyF')$('act').click();if(e.code==='KeyG')$('act2').click();if(e.code==='KeyQ')pulse();});
+  keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(!e.repeat){attack();tutS.atk++;}}if(e.repeat)return;if(e.code==='KeyE')toggleMount();if(e.code==='KeyI'){openBag();return;}if((e.code==='Digit1'||e.code==='Digit2')&&!fly.on){setWeapon(st.slots[e.code==='Digit1'?0:1]);}if(e.code==='KeyX')cycleWeapon();if(e.code==='KeyT')toggleFly();if(e.code==='KeyF')$('act').click();if(e.code==='KeyG')$('act2').click();if(e.code==='KeyQ')pulse();});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const cv=renderer.domElement;
@@ -1533,7 +1549,14 @@ function doHit(){
 }
 // ---------- weapons: spear (reach), sword (fast, close), bow (arrows that fly for real, damage falls with distance) ----------
 const WPN={mizrak:'Mızrak',kilic:'Kılıç',yay:'Yay'},WKEYS=['mizrak','kilic','yay'];
-let wpnK=WKEYS.includes(st.wpn)?st.wpn:'mizrak';
+// own icons (simple line drawings)
+const ICON={
+ kilic:'<svg viewBox="0 0 40 40" fill="none" stroke="#e8f6ff" stroke-width="2.4" stroke-linecap="round"><path d="M9 31 L29 11 L32 8 L31 12 L11 32Z" fill="#bfe9ff" stroke-width="1.6"/><path d="M8 24 L16 32" stroke="#ffb547"/><path d="M10 30 L6 34" stroke="#ffb547" stroke-width="3.2"/></svg>',
+ yay:'<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><path d="M12 5 Q34 20 12 35" stroke="#ffb547" stroke-width="3"/><path d="M12 5 L12 35" stroke="#bff" stroke-width="1.2"/><path d="M8 20 L33 20" stroke="#e8f6ff" stroke-width="2"/><path d="M33 20 L28 16.5 M33 20 L28 23.5" stroke="#3ff0d0" stroke-width="2.2"/></svg>',
+ mizrak:'<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round"><path d="M7 33 L27 13" stroke="#ffb547" stroke-width="3"/><path d="M27 13 Q31 5 35 5 Q35 9 27 13Z" fill="#3ff0d0" stroke="#bff" stroke-width="1.4"/></svg>',
+ bag:'<svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9 Q20 3 26 9" stroke="#ffb547" stroke-width="2.4"/><rect x="8" y="9" width="24" height="26" rx="6" fill="#5b3b28" stroke="#ffcf8a" stroke-width="2"/><path d="M8 17 Q20 22 32 17" stroke="#ffcf8a" stroke-width="2"/><rect x="14" y="23" width="12" height="8" rx="2" stroke="#3ff0d0" stroke-width="1.8"/></svg>'};
+if(!Array.isArray(st.slots)||st.slots.length!==2||!st.slots.every(k=>WKEYS.includes(k))||st.slots[0]===st.slots[1])st.slots=['kilic','yay'];
+let wpnK=st.slots.includes(st.wpn)?st.wpn:st.slots[0];
 // Bow balance (see help): full damage up to 12 m, then down to half at 30 m, a third at 40 m (the arrow's limit).
 // One arrow = 0.7 x spear base, one shot per 0.6 s, so the bow's damage per second is about 45% of the spear's at close range
 // and drops further away: you trade damage for safety. From the air arrows do 20% less, and the wings tire.
@@ -1560,9 +1583,27 @@ function setWeapon(k,quiet){if(cur>=0){cur=-1;queued=false;comboWin=0;comboCount
   const par=W.spear.parent;if(W.sword.parent!==par){par.add(W.sword);par.add(W.bow);}
   W.spear.visible=k==='mizrak';W.sword.visible=k==='kilic';W.bow.visible=k==='yay';
   W.trA=k==='kilic'?W.swA:null;W.trB=k==='kilic'?W.swB:null;
-  $('wpn').innerHTML=WPN[k]+'<small>değiştir</small>';$('atk').firstChild.textContent=k==='yay'?'Ok at':'Saldır';
+  $('wpn').innerHTML=WPN[k]+'<small>değiştir</small>';updWbar();$('atk').firstChild.textContent=k==='yay'?'Ok at':'Saldır';
   if(!quiet){toast(k==='yay'?'Yay: uzaktan vur. 12 m\'ye kadar tam hasar, uzaklaştıkça azalır.':k==='kilic'?'Kılıç: hızlı ve yakın, üçüncü vuruş etrafı biçer.':'Mızrak: uzun erim, güçlü çarpma.',2400);save();}}
-function cycleWeapon(){if(fly.on){toast('Uçarken sadece yay kullanılır');return;}setWeapon(WKEYS[(WKEYS.indexOf(wpnK)+1)%3]);}
+function cycleWeapon(){if(fly.on){toast('Uçarken sadece yay kullanılır');return;}setWeapon(st.slots[(st.slots.indexOf(wpnK)+1)%2]);}
+function updWbar(){document.querySelectorAll('#wbar .ws').forEach((b,i)=>{const k=st.slots[i];b.innerHTML=`<i>${i+1}</i>${ICON[k]}<span>${WPN[k]}<em>+${st.ref.s}</em></span>`;b.classList.toggle('on',k===wpnK);b.classList.toggle('off',fly.on&&k!=='yay');b.setAttribute('aria-label',WPN[k]);});}
+document.querySelectorAll('#wbar .ws').forEach(b=>b.addEventListener('click',()=>{const k=st.slots[+b.dataset.s];if(k===wpnK)return;if(fly.on&&k!=='yay'){toast('Uçarken sadece yay kullanılır');return;}setWeapon(k);}));
+$('bagb').innerHTML=ICON.bag;$('bagb').addEventListener('click',()=>openBag());
+// the bag: weapons (choose what goes in the two slots), armour, clothes, materials
+function openBag(){
+  const n=st.ref.s,dm=Math.round(spearDmg());
+  const info={mizrak:`Uzun erim, güçlü çarpma · ${dm} hasar`,kilic:`Hızlı ve yakın, 3. vuruş etrafı biçer · ${Math.round(dm*.85)} hasar`,yay:`Uzaktan · 12 m'ye kadar ${Math.round(dm*BOW.mul)} hasar, 40 m'de %35`};
+  const wrow=k=>`<div class="inv">${ICON[k]}<div><b>${WPN[k]} +${n}</b><br><small>${info[k]}</small></div><div>${[0,1].map(i=>`<button class="sb${st.slots[i]===k?' on':''}" data-a="s${i}:${k}">${i+1}. yuva</button>`).join(' ')}</div></div>`;
+  const worn=G.cur&&G.cur.look?SLOTS.filter(([sl])=>G.cur.look.worn[sl]).map(([,l])=>l).join(', ')||'sadece spor alt katman':'Muhafız zırhı';
+  dlg('Çanta','Silahlar, zırh, kıyafet, malzemeler',`<h3 style="margin:4px 0">Silahlar</h3>${WKEYS.map(wrow).join('')}
+    <p class="note" style="font-size:12px;opacity:.8">Işık Ocağı'ndaki <b>+${n}</b> silah çekirdeğine işler: üç silah da aynı gücü paylaşır, hangisini taşırsan taşı emeğin kaybolmaz.</p>
+    <h3 style="margin:10px 0 4px">Zırh</h3><p class="say">Muhafız zırhı <b>+${st.ref.a}</b> · alınan hasar -%${st.ref.a*4}</p>
+    <h3 style="margin:10px 0 4px">Kıyafet</h3><p class="say">${SEASON}: ${worn}</p><button class="sb" data-a="hero">Karakter ve kıyafet</button>
+    <h3 style="margin:10px 0 4px">Malzemeler</h3><p class="say">Öz <b>${wallet.oz}</b> · Gen örneği <b>${wallet.samples}</b> · Kristal <b>${st.cry}</b> · Biyo-alaşım <b>${st.alloy}</b></p>
+    <button class="sb" data-a="ok">Kapat</button>`,a=>{
+      if(a==='ok'){$('dlg').style.display='none';return;}if(a==='hero'){openHero();return;}
+      const m=/^s(\d):(\w+)$/.exec(a);if(m){const i=+m[1],k=m[2],o=st.slots.indexOf(k);if(o===i)return;if(o>=0)st.slots[o]=st.slots[i];st.slots[i]=k;
+        if(!st.slots.includes(wpnK))setWeapon(st.slots[i],true);updWbar();save();sfx('ui');openBag();}});}
 // arrows: a small pool, real flight with gravity, aimed at the target you look at
 const arrows=[...Array(14)].map(()=>{const g=new THREE.Group();
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.8,5),B('#f0e0b0'));shaft.rotation.x=Math.PI/2;g.add(shaft);
@@ -1617,8 +1658,8 @@ function toggleFly(){
   if(!canFly()){const k=today();if(st.flyTry===k){toast('Kanat denemesi bugün yapıldı. Kalıcı uçuş Pars "Yıldız" aşamasında açılır (Bakıcı Lysa).',3200);return;}
     st.flyTry=k;fly.trial=true;fly.tT=60;toast('Kanat denemesi: 60 saniye uç! Kalıcı uçuş Yıldız aşamasında açılır.',3000);glbMountLook(Math.max(2,st.mst||0));}
   fly.on=true;fly.landing=false;fly.want=FLY.cruise;if(wpnK!=='yay'){fly.prevW=wpnK;setWeapon('yay',true);}
-  toast('Uçuyorsun! Yay hazır. ▲▼ ile yüksel ve alçal.',2200);sfx('up');ev('fly');save();}
-function endFly(){fly.on=false;fly.landing=false;fly.alt=0;fly.want=0;if(fly.trial){fly.trial=false;applyMount();}if(fly.prevW){setWeapon(fly.prevW,true);fly.prevW=null;}}
+  toast('Uçuyorsun! Yay hazır. ▲▼ ile yüksel ve alçal.',2200);sfx('up');ev('fly');save();updWbar();}
+function endFly(){fly.on=false;fly.landing=false;fly.alt=0;fly.want=0;if(fly.trial){fly.trial=false;applyMount();}if(fly.prevW){setWeapon(fly.prevW,true);fly.prevW=null;}updWbar();}
 function updFly(dt){
   if(fly.on){fly.en=Math.max(0,fly.en-FLY.drain*dt);if(fly.trial){fly.tT-=dt;if(fly.tT<=0&&!fly.landing){fly.want=0;fly.landing=true;toast('Kanat denemesi bitti, iniyorsun.',1800);}}
     if(fly.en<=0&&!fly.landing){fly.want=0;fly.landing=true;toast('Kanatlar yoruldu, iniyorsun.',1800);}
@@ -2221,7 +2262,7 @@ function updTut(dt){
 // ---------- controls help (keyboard + touch) ----------
 function openHelp(){
   dlg('Kontroller',TOUCH?'Dokunmatik ekran':'Klavye ve fare',`<table style="width:100%;font-size:14px;border-collapse:collapse;text-align:left">
-   ${[['Yürü','W A S D / oklar','Sol alttaki kol'],['Otomatik koş','—','Kolu yukarıdaki kilide kaydır, bırak'],['Dön ve bak (karakter de döner)','Fareyle sürükle','Ekranın geri kalanını kaydır'],['Binekte serbest bakış','Fareyle sürükle','Kaydır; Pars kolun yönüne döner'],['Geri yürü / yan adım','S / A D','Kolu geri ya da yana çek'],['Nişan al (yay)','Nişangâhı hedefe getir','Nişangâhı hedefe getir'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (mızrak, kılıç, yay)','X','Silah'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Pars / Menü'],['Bin / in','E','Pars → Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Menü ▸ Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','Menü ▸ İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
+   ${[['Yürü','W A S D / oklar','Sol alttaki kol'],['Otomatik koş','—','Kolu yukarıdaki kilide kaydır, bırak'],['Dön ve bak (karakter de döner)','Fareyle sürükle','Ekranın geri kalanını kaydır'],['Binekte serbest bakış','Fareyle sürükle','Kaydır; Pars kolun yönüne döner'],['Geri yürü / yan adım','S / A D','Kolu geri ya da yana çek'],['Nişan al (yay)','Nişangâhı hedefe getir','Nişangâhı hedefe getir'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (iki yuva)','X ya da 1/2','Alttaki silah çubuğu'],['Çanta (silah yuvaları, zırh, malzeme)','I','Çanta simgesi'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Pars / Menü'],['Bin / in','E','Pars → Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Menü ▸ Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','Menü ▸ İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
    <button class="sb" data-a="ok">Tamam</button>`,()=>$('dlg').style.display='none');}
 let zoomK=1;
 // graphics quality
@@ -2535,7 +2576,7 @@ function frame(){
   if(lowQ)renderer.render(scene,camera);else composer.render();
   requestAnimationFrame(frame);
 }
-boot();setWeapon(WKEYS.includes(st.wpn)?st.wpn:"mizrak",true);
+boot();setWeapon(st.slots.includes(st.wpn)?st.wpn:st.slots[0],true);
 loadModels().then(()=>{if(!localStorage.getItem('otherwise-hero-seen')){localStorage.setItem('otherwise-hero-seen','1');if($('dlg').style.display!=='grid')openHero();}});
 
 $('load').style.display='none';$('go').style.display='inline-block';
@@ -2554,7 +2595,7 @@ function onStart(){
   if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
-if(/[?&]test\b/.test(location.search))window.OW={autoRun:()=>autoRun,isMounted:()=>mounted,parsF:()=>parsF,fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
+if(/[?&]test\b/.test(location.search))window.OW={openBag,updWbar,autoRun:()=>autoRun,isMounted:()=>mounted,parsF:()=>parsF,fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
 addEventListener('owguard-lock',()=>{save();$('dlg').style.display='none';});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);

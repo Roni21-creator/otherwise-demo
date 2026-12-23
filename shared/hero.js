@@ -74,7 +74,28 @@ export async function makeHero(id,base,env){
     if(s.skin[w.id])look.skin(s.skin[w.id]);if(s.hair[w.id])look.hair(s.hair[w.id]);for(const [sl] of SLOTS)look.wear(sl,!s.off.includes(sl));
     H.root.scale.setScalar(w.tall);}
   let mat=null;if(!look)H.root.traverse(o=>{if(o.isMesh&&!mat)mat=o.material;});
-  return {id:w.id,name:w.name,rig:H,group,look,tall:w.tall,mat};}
+  const pack=backpack(group,H);
+  return {id:w.id,name:w.name,rig:H,group,look,tall:w.tall,mat,pack};}
+
+/** A travel pack on the back. It is measured on the model (chest height, how far the back sticks out) and then hung
+ *  on the chest bone, so it follows the body and still fits when a model is swapped. Own design, about 30×38×14 cm. */
+export function backpack(group,H){
+  const chest=H.bones.chest||H.bones.spine;if(!chest)return null;
+  group.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(group.matrixWorld).invert(),m=new THREE.Matrix4(),v=new THREE.Vector3();
+  const cp=chest.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv),y0=cp.y-.04;let back=cp.z-.08;
+  group.traverse(o=>{if(!o.isMesh||!o.visible||o.userData.pack)return;m.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position;
+    for(let i=0;i<p.count;i+=2){v.fromBufferAttribute(p,i).applyMatrix4(m);if(Math.abs(v.y-y0)<.12&&Math.abs(v.x-cp.x)<.13&&v.z<back)back=v.z;}});
+  const leather=new THREE.MeshStandardMaterial({color:'#7a4e2f',roughness:.7,metalness:.05}),cloth=new THREE.MeshStandardMaterial({color:'#4a3022',roughness:.85}),
+    trim=new THREE.MeshStandardMaterial({color:'#1b1f30',roughness:.6,metalness:.3}),glow=new THREE.MeshStandardMaterial({color:'#3ff0d0',emissive:'#3ff0d0',emissiveIntensity:1.4});
+  const g=new THREE.Group();g.name='pack';const W=.30,Hh=.38,D=.14;
+  const box=(w,h,d,mt,x,y,z,rx=0)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mt);b.position.set(x,y,z);b.rotation.x=rx;b.castShadow=true;b.userData.pack=1;g.add(b);return b;};
+  box(W,Hh,D,cloth,0,0,-D/2);box(.035,Hh*.8,D*.9,leather,-W*.52,-Hh*.05,-D/2);box(.035,Hh*.8,D*.9,leather,W*.52,-Hh*.05,-D/2);                           // body
+  box(W*1.04,Hh*.32,D*1.08,leather,0,Hh*.36,-D/2-.004,-.06); // top flap
+  box(W*.7,Hh*.36,D*.42,new THREE.MeshStandardMaterial({color:'#2d3550',roughness:.9}),0,-Hh*.18,-D-.02);       // front pocket
+  box(W*.72,.012,.012,glow,0,-Hh*.01,-D-.042);           // glowing seam
+  for(const sx of [-1,1]){box(.045,Hh*.9,.02,trim,sx*W*.32,Hh*.02,.004);box(.045,.03,.14,trim,sx*W*.32,Hh*.47,.06);} // straps over the shoulders
+  box(.05,.06,.03,trim,0,Hh*.3,-D-.012);                 // buckle
+  g.position.set(cp.x,y0,back+.005);group.add(g);group.updateMatrixWorld(true);chest.attach(g);return g;}
 
 /** Walking / standing pose (v 0..1 speed, ph walk phase). The spear arm is left to the caller. */
 export function walkPose(H,t,v,ph){const T=H.turn,S=Math.sin(ph),C=Math.cos(ph),b=Math.sin(t*1.7),idle=1-v;
