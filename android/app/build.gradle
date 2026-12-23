@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.otherwise.demo'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.otherwise.demo'
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '6')
+        versionName '0.6'
+    }
+    signingConfigs {
+        // test builds use a committed debug key (standard 'android' password, not a secret) so new builds install over old ones and keep saves
+        debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' }
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) { storeFile file(ks); storePassword System.getenv('KEYSTORE_PASS'); keyAlias 'otherwise'; keyPassword System.getenv('KEYSTORE_PASS') }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // the game itself (copied from the repo root by the build workflow) is packed as app assets
+    sourceSets { main { assets.srcDirs = ['../build-assets'] } }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
