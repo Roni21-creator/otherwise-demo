@@ -91,7 +91,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#0a0826');scene.fog=new THREE.FogExp2('#150f3a',.008);
 const camera=new THREE.PerspectiveCamera(56,1,.1,1500);
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth>innerHeight?54:64;camera.updateProjectionMatrix();}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth>innerHeight?60:68;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 scene.add(new THREE.HemisphereLight('#8fbcff','#3a1660',1.3));
 const sun=new THREE.DirectionalLight('#ffd6a0',2);sun.position.set(40,60,20);scene.add(sun);
@@ -261,9 +261,9 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   $('hpb').style.width=Math.max(0,100*me.hp/me.max)+'%';
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t-=dt;q.s.position.addScaledVector(q.v,dt);q.s.material.opacity=q.t/.6;if(q.t<=0){scene.remove(q.s);parts.splice(i,1);}}
   for(let i=dns.length-1;i>=0;i--){const d=dns[i];d.t-=dt;d.p.y+=dt*1.5;const v=d.p.clone().project(camera);d.b.style.left=(v.x*.5+.5)*innerWidth+'px';d.b.style.top=(-v.y*.5+.5)*innerHeight+'px';d.b.style.opacity=d.t/.8;if(d.t<=0){d.b.remove();dns.splice(i,1);}}
-  const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),tgt=me.p.clone().addScaledVector(f,-9).add(new V(0,6,0));camPos.lerp(tgt,1-Math.exp(-6*dt));camera.position.copy(camPos);
+  const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),tgt=me.p.clone().addScaledVector(f,-5.2).add(new V(0,2.9,0)).addScaledVector(new V(-f.z,0,f.x),.6);camPos.lerp(tgt,1-Math.exp(-6*dt));camera.position.copy(camPos);
   if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake*=Math.exp(-8*dt);}
-  camera.lookAt(me.p.clone().add(new V(0,1.6,0)).addScaledVector(f,3));
+  camera.lookAt(me.p.clone().add(new V(0,1.8,0)).addScaledVector(f,2.5).addScaledVector(new V(-f.z,0,f.x),.5));
   renderer.render(scene,camera);}
 requestAnimationFrame(frame);
 if(/[?&]test\b/.test(location.search))window.BF={units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepBeacons(.05,i*.05);}}};
