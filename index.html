@@ -79,7 +79,7 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
   document.getElementById('par').addEventListener('click',function(){OWGuard.openSettings();});
   var g=function(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   var w=g('otherwise-wallet')||{oz:1850,samples:16},i=g('otherwise-island')||{slv:32,plv:35,waves:0},bl=i.blv||{hall:12};
-  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Kristal <b>'+(i.cry==null?6:i.cry)+'</b></span><span>Elf Salonu <b>Sv '+(bl.hall||12)+'</b></span><span>Hikâye <b>'+Math.min(17,(i.qi||0))+'/17</b></span><span>Başarım <b>'+((i.ach||[]).length)+'/15</b></span><span>Mutluluk <b>'+Math.round(i.happy==null?72:i.happy)+'</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
+  document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Kristal <b>'+(i.cry==null?6:i.cry)+'</b></span><span>Elf Salonu <b>Sv '+(bl.hall||12)+'</b></span><span>Hikâye <b>'+Math.min(17,(i.qi||0))+'/17</b></span><span>Başarım <b>'+((i.ach||[]).length)+'/16</b></span><span>Mutluluk <b>'+Math.round(i.happy==null?72:i.happy)+'</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';
   var b=document.getElementById('reset'),armed=false;
   b.addEventListener('click',function(){
     if(!armed){armed=true;b.textContent='Emin misin? Tekrar bas';setTimeout(function(){armed=false;b.textContent='İlerlemeyi sıfırla';},3000);return;}
