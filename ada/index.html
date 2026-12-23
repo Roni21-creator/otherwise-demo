@@ -113,6 +113,9 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 .hnote{font-size:12px;opacity:.75;margin:4px 0}
 #wpn small,#fly small{display:block;font-size:9px;opacity:.75}#fly{border-color:var(--teal)}
 #flyud{position:fixed;right:calc(env(safe-area-inset-right) + 200px);bottom:calc(env(safe-area-inset-bottom) + 24px);display:none;flex-direction:column;gap:8px}body.flying #flyud{display:flex}#flyud .rb{width:52px;height:52px;font-size:18px}
+#xh{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none;z-index:5}#xh i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 0 1px #0006}
+#xh i::before,#xh i::after{content:'';position:absolute;background:rgba(255,255,255,.9);left:12px;top:-8px;width:2px;height:40px}#xh i::after{left:-8px;top:12px;width:40px;height:2px}
+#xh.hit i{border-color:#5ffff0;box-shadow:0 0 10px #5ffff0}#xh.mid i{border-color:#ffcf7a}#xh b{position:absolute;left:20px;top:10px;white-space:nowrap;font:700 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
 </style>
 <script src="../shared/guard.js"></script>
 <script src="../shared/intro.js"></script>
@@ -162,7 +165,7 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 </div>
 <div id="flyud"><button class="rb" id="fup" data-k="R">▲</button><button class="rb" id="fdn" data-k="V">▼</button>
 </div>
-<div id="cmb"></div>
+<div id="cmb"></div><div id="xh"><i></i><b></b></div>
 
 <div id="dlg"><div><h2 id="dh"></h2><div class="who" id="dw"></div><div id="db"></div><button id="dclose">Kapat</button></div></div>
 <div id="panel"><div>
@@ -1361,6 +1364,9 @@ function gainXp(x){
 }
 
 // ---------- input ----------
+// the view turns the character: drag the screen to turn (about 400 px for a half turn). camTo() swings it smoothly, e.g. after mounting
+let camGoal=null;function camTo(v){camGoal=flat(v.clone());}
+function camTurn(dt){if(!camGoal)return;const a=Math.atan2(camF.x*camGoal.z-camF.z*camGoal.x,camF.dot(camGoal)),s=Math.sign(a)*Math.min(Math.abs(a),7*dt);camF.applyAxisAngle(UP,-s);if(Math.abs(a)<.02||look.id!==null)camGoal=null;}
 const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0,y:0},keys={};let pitchK=0; // drag up/down tilts the camera so the sky (sun, black hole) can be seen
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(window.OWGuard&&OWGuard.locked){keys[e.code]=false;return;}
   const open=$('dlg').style.display==='grid'||$('panel').style.display==='grid';
@@ -1392,7 +1398,7 @@ cv.addEventListener('pointerdown',e=>{
 });
 cv.addEventListener('pointermove',e=>{
   if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`;}
-  else if(e.pointerId===look.id){camF.applyAxisAngle(UP,-(e.clientX-look.x)*0.008);pitchK=Math.max(-.5,Math.min(1,pitchK+(e.clientY-look.y)*0.006));look.x=e.clientX;look.y=e.clientY;}
+  else if(e.pointerId===look.id){camF.applyAxisAngle(UP,-(e.clientX-look.x)*0.008);pitchK=Math.max(-.5,Math.min(1,pitchK-(e.clientY-look.y)*0.006));look.x=e.clientX;look.y=e.clientY;}
 });
 const tilt={on:false,b0:null,g0:0,x:0,y:0,seen:false};
 function onOri(e){if(e.beta==null)return;tilt.seen=true;if(tilt.b0===null){tilt.b0=e.beta;tilt.g0=e.gamma;}
@@ -1423,7 +1429,7 @@ function toggleMount(){
   const d=pars.position.distanceTo(warden.position);
   const rt=new V().crossVectors(head,UP).normalize();
   if(mounted){mounted=false;parsN.copy(pN);parsF.copy(head);moveActor(pN,rt,1.8,.6);$('mnt').textContent='Bin';toast('Pars\'tan indin');}
-  else if(d<6){mounted=true;pN.copy(parsN);head.copy(parsF);$('mnt').textContent='İn';toast('Yıldız Pars\'a bindin!');burst(pars.position.clone().add(new V(0,1.5,0)),'#ffcf7a',30,5);}
+  else if(d<6){mounted=true;pN.copy(parsN);head.copy(parsF);camTo(parsF);$('mnt').textContent='İn';toast('Yıldız Pars\'a bindin!');burst(pars.position.clone().add(new V(0,1.5,0)),'#ffcf7a',30,5);}
   else toast('Pars\'a biraz yaklaş (geliyor…)');
 }
 function callPars(){
@@ -1458,7 +1464,7 @@ function startMove(i){
   cur=i;moveT=0;moveHit=false;queued=false;trail.pts.length=0;
   let best=null,bd=mounted?9:7.5;
   for(const b of blights){if(b.dead)continue;const d=b.g.position.distanceTo(warden.position);if(d<bd){bd=d;best=b;}}
-  if(best){const to=flat(best.g.position.clone().sub(warden.position));head.lerp(to,.9);flat(head);}
+  if(best){const to=flat(best.g.position.clone().sub(warden.position));if(to.dot(camF)>.2)camTo(to);}
 }
 function hurtBlight(b,dmg,crit,from,push){
   if(b.stone&&b.fall>0)return;
@@ -1502,6 +1508,7 @@ let wpnK=WKEYS.includes(st.wpn)?st.wpn:'mizrak';
 // Bow balance (see help): full damage up to 12 m, then down to half at 30 m, a third at 40 m (the arrow's limit).
 // One arrow = 0.7 x spear base, one shot per 0.6 s, so the bow's damage per second is about 45% of the spear's at close range
 // and drops further away: you trade damage for safety. From the air arrows do 20% less, and the wings tire.
+const xh=document.getElementById('xh'),xhT=xh.querySelector('b');
 const BOW={speed:42,grav:12,max:40,cd:.6,mul:.7,full:12,half:30,airMul:.8,crit:.12};
 function bowFall(d){if(d<=BOW.full)return 1;if(d<=BOW.half)return 1-.5*(d-BOW.full)/(BOW.half-BOW.full);return Math.max(.35,.5-.15*(d-BOW.half)/(BOW.max-BOW.half));}
 { // sword and bow meshes: they ride on the same hand as the spear
@@ -1534,18 +1541,19 @@ const arrows=[...Array(14)].map(()=>{const g=new THREE.Group();
   const gl=new THREE.Sprite(addGlow('#5ffff0',.7));gl.scale.setScalar(.45);gl.position.z=.45;g.add(gl);
   g.visible=false;scene.add(g);return {g,v:new V(),o:new V(),life:0,on:false,air:false,prev:new V()};});
 let bowCd=0,bowDraw=0,arI=0;
-function bowTarget(from){let best=null,bs=-1;
-  for(const b of blights){if(b.dead||(b.stone&&b.fall>0))continue;const c=b.g.position,d=c.distanceTo(from);if(d>BOW.max+2)continue;
-    const to=tmp.copy(c).sub(from);to.y=0;const L=to.length()||1,dot=(to.x*camF.x+to.z*camF.z)/L;
-    const s=(L<6?.2:0)+dot-d/120;if(dot>.82&&s>bs){bs=s;best=b;}} // inside a cone of about 35 degrees around where you look
-  return best;}
+// the crosshair is the middle of the screen: the arrow goes where it points. Light help: a monster within 1.3x its size of the line counts as aimed at.
+const ray=new THREE.Raycaster(),rC=new THREE.Vector2(0,0),aimP=new V();
+function bowFrom(){return warden.position.clone().add(new V(0,(mounted?2.3:1.35),0)).addScaledVector(head,.5);}
+function aimRay(from){ray.setFromCamera(rC,camera);const o=ray.ray.origin,d=ray.ray.direction;let best=null,bt=1e9;
+  for(const b of blights){if(b.dead||(b.stone&&b.fall>0))continue;const r=(b.boss?1.8:b.stone?1.6:b.nest?1.4:1)*1.3,c=tmp.copy(b.g.position);c.y+=b.boss?2.2:b.stone?2:.9;
+    const t=c.clone().sub(o).dot(d);if(t<0)continue;const q=o.clone().addScaledVector(d,t);if(q.distanceTo(c)<r&&c.distanceTo(from)<BOW.max+2&&t<bt){bt=t;best=b;}}
+  if(best){const c=best.g.position.clone();c.y+=best.boss?2.4:best.stone?2.2:1;return {b:best,p:c,d:c.distanceTo(from)};}
+  for(let t=1;t<90;t+=1){aimP.copy(o).addScaledVector(d,t);if(aimP.y<walkH(aimP.x,aimP.z)||aimP.distanceTo(from)>BOW.max)break;}
+  return {b:null,p:aimP.clone(),d:aimP.distanceTo(from)};}
 function shoot(){
   if(bowCd>0)return;bowCd=BOW.cd;bowDraw=.25;
-  const from=warden.position.clone().add(new V(0,(mounted?2.3:1.35),0)).addScaledVector(head,.5);
-  const b=bowTarget(from),A=arrows[arI++%arrows.length];
-  let aim=b?b.g.position.clone().add(new V(0,b.boss?2.4:b.stone?2.2:1,0)):from.clone().addScaledVector(camF,30).add(new V(0,fly.alt>2?-fly.alt*.6:1.5,0));
-  if(b){const to=flat(b.g.position.clone().sub(warden.position));head.lerp(to,.9);flat(head);
-    if(b._v)for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=b.g.position.clone().addScaledVector(b._v,tf+.05).add(new V(0,b.boss?2.4:b.stone?2.2:1,0));}} // lead a moving target
+  const from=bowFrom(),A=arrows[arI++%arrows.length],R=aimRay(from),b=R.b;let aim=R.p;
+  if(b&&b._v)for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=b.g.position.clone().addScaledVector(b._v,tf+.05).add(new V(0,b.boss?2.4:b.stone?2.2:1,0));} // lead a moving target
   const dx=Math.hypot(aim.x-from.x,aim.z-from.z),dy=aim.y-from.y,v=BOW.speed,g=BOW.grav;
   const disc=v**4-g*(g*dx*dx+2*dy*v*v);const th=disc>=0?Math.atan2(v*v-Math.sqrt(disc),g*dx):Math.PI/4; // low arc that lands on the aim point
   const hd=new V(aim.x-from.x,0,aim.z-from.z).normalize();
@@ -1553,6 +1561,9 @@ function shoot(){
   sfx('ui');
 }
 function updArrows(dt){bowCd=Math.max(0,bowCd-dt);bowDraw=Math.max(0,bowDraw-dt);
+  const xs=wpnK==='yay'||fly.on;xh.style.display=xs?'block':'none';
+  if(xs){const R=aimRay(bowFrom()),f=bowFall(R.d)*(fly.alt>2?BOW.airMul:1),far=R.d>BOW.max-.5;
+    xh.className=R.b?(f>.75?'hit':'mid'):'';xhT.textContent=R.b?Math.round(R.d)+' m · %'+Math.round(f*100):far?'menzil dışı':'';}
   if(dt>0)for(const b of blights){const q=b.g.position;if(b._lp){const v=tmp.copy(q).sub(b._lp);v.y=0;if(v.length()>2)v.set(0,0,0);v.divideScalar(dt).clampLength(0,9);b._v=(b._v||new V()).lerp(v,.3);}else b._lp=new V();b._lp.copy(q);}
   for(const A of arrows){if(!A.on)continue;A.life-=dt;A.prev.copy(A.g.position);A.v.y-=BOW.grav*dt;A.g.position.addScaledVector(A.v,dt);
     A.g.lookAt(tmp.copy(A.g.position).add(A.v));
@@ -2181,7 +2192,7 @@ function updTut(dt){
 // ---------- controls help (keyboard + touch) ----------
 function openHelp(){
   dlg('Kontroller',TOUCH?'Dokunmatik ekran':'Klavye ve fare',`<table style="width:100%;font-size:14px;border-collapse:collapse;text-align:left">
-   ${[['Yürü','W A S D / oklar','Sol yarıda sürükle'],['Kamera','Fareyle sürükle','Sağ yarıda sürükle'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (mızrak, kılıç, yay)','X','Silah'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Kankayı çağır'],['Bin / in','E','Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
+   ${[['Yürü','W A S D / oklar','Sol yarıda sürükle'],['Dön ve bak (karakter de döner)','Fareyle sürükle','Sağ yarıda sürükle'],['Geri yürü / yan adım','S / A D','Kolu geri ya da yana çek'],['Nişan al (yay)','Nişangâhı hedefe getir','Nişangâhı hedefe getir'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (mızrak, kılıç, yay)','X','Silah'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Kankayı çağır'],['Bin / in','E','Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
    <button class="sb" data-a="ok">Tamam</button>`,()=>$('dlg').style.display='none');}
 let zoomK=1;
 // graphics quality
@@ -2288,16 +2299,17 @@ function frame(){
   if(tilt.on&&joy.id===null){ix=tilt.x;iy=-tilt.y;}
   if(keys.KeyW||keys.ArrowUp)iy=1;if(keys.KeyS||keys.ArrowDown)iy=-1;
   if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;
-  flat(camF);right.crossVectors(camF,UP).normalize();
+  camTurn(dt);flat(camF);right.crossVectors(camF,UP).normalize();
+  head.lerp(camF,1-Math.exp(-(mounted?8:14)*dt));flat(head); // the character always faces where the view looks, so you see its back
   mv.copy(camF).multiplyScalar(iy).addScaledVector(right,ix);
   const mag=Math.min(1,mv.length());
   if(mag>0.08){
-    mv.normalize();head.lerp(mv,1-Math.exp(-(mounted?6:10)*dt));flat(head);
-    const speed=(mounted?parsSpeed()*.85:5.6)*mag;
+    mv.normalize();
+    const bk=iy<-.2&&Math.abs(iy)>=Math.abs(ix)*.6,sd=!bk&&Math.abs(ix)>Math.abs(iy);
+    const speed=(mounted?parsSpeed()*.85:5.6)*mag*(bk?(mounted?.45:.6):sd?.85:1); // walking backwards and sidestepping are slower
     if(fly.on&&fly.alt>4.5){pN.addScaledVector(mv,speed*1.15*dt);const r=Math.hypot(pN.x,pN.z);if(r>RI-3)pN.multiplyScalar((RI-3)/r);}
     else moveActor(pN,mv,speed*dt,mounted?1:.6);if(mounted)ev('ride',speed*dt);
-    if(look.id===null&&iy>0.2){camF.lerp(head,1-Math.exp(-1.3*dt*mag));flat(camF);}
-    walkPh+=dt*speed*1.6;
+    walkPh+=dt*speed*1.6*(bk?-1:1);
   }else walkPh*=0.9;
   hp=Math.min(100,hp+dt*(Math.hypot(pN.x,pN.z)<WALL?14:4));
 
@@ -2353,13 +2365,13 @@ function frame(){
   W.tglow.material.opacity=.6+glow*.4;W.tglow.scale.setScalar((1+Math.min(1.5,st.slv*.04))*(1+glow*.6));
 
   // camera
-  const wy=warden.position.y,back=(mounted?6:4.3)*zoomK,upOff=(mounted?3.2:2.2)*zoomK,side=mounted?.35:.55;
-  camTgt.set(pN.x,wy+upOff*(1-pitchK*.75),pN.z).addScaledVector(camF,-back*(1-pitchK*.2)).addScaledVector(tmp.set(-camF.z,0,camF.x),side);
+  const wy=warden.position.y,back=(mounted?6+Math.min(1,fly.alt/6)*1.5:4.3)*zoomK,upOff=(mounted?3.2:2.2)*zoomK,side=mounted?.35+Math.min(1,fly.alt/6)*1.1:.55;
+  camTgt.set(pN.x,wy+upOff*(1-pitchK*.75)+fly.alt*.12,pN.z).addScaledVector(camF,-back*(1-pitchK*.2)).addScaledVector(tmp.set(-camF.z,0,camF.x),side);
   if(first){camPos.copy(camTgt);first=false;}
   camPos.lerp(camTgt,1-Math.exp(-6*dt));
   camera.position.copy(camPos);camAvoid(wy+(mounted?2.2:1.35));
   if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;camera.position.z+=(Math.random()-.5)*shake;shake*=Math.exp(-9*rdt);}
-  camera.lookAt(tmp.set(pN.x,wy+(mounted?2.1:1.35)+pitchK*4,pN.z).addScaledVector(camF,2.2).addScaledVector(right.set(-camF.z,0,camF.x),side*.8));
+  camera.lookAt(tmp.set(pN.x,wy+(mounted?2.1:1.35)+pitchK*4-fly.alt*.4,pN.z).addScaledVector(camF,2.2).addScaledVector(right.set(-camF.z,0,camF.x),side*.8));
   pLight.position.copy(warden.position).add(new V(0,2.5,0));
 
   const wp=warden.position;

@@ -39,6 +39,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #dn b{position:absolute;font-weight:900;font-size:16px;color:#ffcf7a;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%)}
 #rot{position:fixed;inset:0;z-index:9;display:none;place-items:center;text-align:center;background:rgba(4,3,16,.96);padding:24px}
 @media (orientation:portrait) and (max-width:900px){body:not(.portrait-ok) #rot{display:grid}}
+#xh{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none;z-index:5}#xh i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 0 1px #0006}
+#xh i::before,#xh i::after{content:'';position:absolute;background:rgba(255,255,255,.9);left:12px;top:-8px;width:2px;height:40px}#xh i::after{left:-8px;top:12px;width:40px;height:2px}
+#xh.hit i{border-color:#5ffff0;box-shadow:0 0 10px #5ffff0}#xh.mid i{border-color:#ffcf7a}#xh b{position:absolute;left:20px;top:10px;white-space:nowrap;font:700 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
 </style>
 <script src="../shared/guard.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
@@ -49,7 +52,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="top"><span class="sc" id="sa">Sen 0</span><span class="sc" id="tm">5:00</span><span class="sc" id="sb">Rakip 0</span></div>
 <div id="bc"><span id="b0">A</span><span id="b1">B</span><span id="b2">C</span></div>
 <div id="hpw"><span id="hpn">Muhafız</span><div class="bar"><i id="hpb"></i></div></div>
-<div id="btns"><button class="rb" id="wpn">Mızrak<br><small>X</small></button><button class="rb" id="pul">Darbe<br><small>Q</small></button><button class="rb" id="atk"><span id="atl">Saldır</span><br><small class="kb2">Boşluk</small></button></div>
+<div id="xh"><i></i><b></b></div><div id="btns"><button class="rb" id="wpn">Mızrak<br><small>X</small></button><button class="rb" id="pul">Darbe<br><small>Q</small></button><button class="rb" id="atk"><span id="atl">Saldır</span><br><small class="kb2">Boşluk</small></button></div>
 <div id="joy"><i></i></div><div id="msg"></div><div id="dn"></div>
 <div class="card" id="start"><div>
 <h1>Savaş Alanı: Kırık Kıyı</h1>
@@ -169,13 +172,13 @@ mkUnit(1,true,'Kara Yıldız Komutanı');['Gölge Okçu','Gölge Mızrakçı','G
 units.filter(u=>u.team===1).forEach(u=>{u.dmg*=1+Math.min(.4,slv/160);u.max=Math.round(u.max*(1+Math.min(.5,slv/120)));u.hp=u.max;}); // the rival team scales with you
 
 // ---------- input ----------
-const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0},keys={};let yaw=0,click=null;
+const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0},keys={};let yaw=0,pitch=0,click=null; // dragging turns the view and your fighter with it, so you always see its back
 const cv=renderer.domElement;
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(look.id===null){look.id=e.pointerId;look.x=e.clientX;}click={x:e.clientX,y:e.clientY,t:performance.now()};return;}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}click={x:e.clientX,y:e.clientY,t:performance.now()};return;}
   if(e.clientX<innerWidth*.45&&joy.id===null){joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;const j=$('joy');j.style.display='block';j.style.left=(e.clientX-60)+'px';j.style.top=(e.clientY-60)+'px';}
-  else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;}});
+  else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}});
 cv.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('joy').firstElementChild.style.transform=`translate(${dx}px,${dy}px)`;}
-  else if(e.pointerId===look.id){yaw-=(e.clientX-look.x)*.008;look.x=e.clientX;}});
+  else if(e.pointerId===look.id){yaw-=(e.clientX-look.x)*.008;pitch=Math.max(-.4,Math.min(.6,pitch-(e.clientY-look.y)*.005));look.x=e.clientX;look.y=e.clientY;}});
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').style.display='none';}if(e.pointerId===look.id)look.id=null;
   if(e.pointerType==='mouse'&&click&&performance.now()-click.t<250&&Math.hypot(e.clientX-click.x,e.clientY-click.y)<6)attack();click=null;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
@@ -207,12 +210,18 @@ function attack(){if(!playing||me.down||me.cool>0)return;
 const arrows=[...Array(12)].map(()=>{const g=new THREE.Group();const s=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,1,5),new THREE.MeshBasicMaterial({color:'#f0e0b0'}));s.rotation.x=Math.PI/2;g.add(s);
   const tp=new THREE.Sprite(glow('#5ffff0',.8));tp.scale.setScalar(.5);tp.position.z=.55;g.add(tp);g.visible=false;scene.add(g);return {g,v:new V(),o:new V(),pv:new V(),on:false,life:0};});
 let arI=0;
+// the crosshair (middle of the screen) decides where the arrow goes; a rival within 1.3x its size of that line counts as aimed at
+const ray=new THREE.Raycaster(),rC=new THREE.Vector2(0,0);
+function bowFrom(){return me.p.clone().add(new V(0,1.9,0)).addScaledVector(me.f,.6);}
+function aimRay(from){ray.setFromCamera(rC,camera);const o=ray.ray.origin,d=ray.ray.direction;let best=null,bt=1e9;
+  for(const u of units){if(u.team===me.team||u.down)continue;const c=u.p.clone().add(new V(0,1.3,0)),t=c.clone().sub(o).dot(d);if(t<0)continue;
+    if(o.clone().addScaledVector(d,t).distanceTo(c)<(u.lead?1.15:1)*1.3&&c.distanceTo(from)<BOW.max+2&&t<bt){bt=t;best=u;}}
+  if(best){const c=best.p.clone().add(new V(0,1.4,0));return {u:best,p:c,d:c.distanceTo(from)};}
+  let t=d.y<-.01?-o.y/d.y:200;const q=o.clone().addScaledVector(d,t);if(q.distanceTo(from)>BOW.max)q.copy(from).addScaledVector(q.clone().sub(from).normalize(),BOW.max);
+  return {u:null,p:q,d:q.distanceTo(from)};}
 function shoot(){me.cool=BOW.cd;me.swing=.4;me.drawT=.45; // drawing the bow slows you for a moment, so running away while shooting is not free
-const f=new V(-Math.sin(yaw),0,-Math.cos(yaw));const from=me.p.clone().add(new V(0,1.9,0)).addScaledVector(me.f,.6);
-  let best=null,bs=-9;for(const u of units){if(u.team===me.team||u.down)continue;const to=u.p.clone().sub(from);to.y=0;const L=to.length();if(L>BOW.max+2)continue;const dot=to.normalize().dot(f);const s=dot-L/120+(L<6?.2:0);if(dot>.8&&s>bs){bs=s;best=u;}}
-  let aim;if(best){me.f.copy(best.p.clone().sub(me.p).setY(0).normalize());aim=best.p.clone().add(new V(0,1.4,0));
-    const v=best.lv||new V();for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=best.p.clone().addScaledVector(v,tf+.05).add(new V(0,1.4,0));}}
-  else aim=from.clone().addScaledVector(f,30).add(new V(0,1.5,0));
+  const from=bowFrom(),R=aimRay(from),best=R.u;let aim=R.p;
+  if(best){const v=best.lv||new V();for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=best.p.clone().addScaledVector(v,tf+.05).add(new V(0,1.4,0));}}
   const dx=Math.hypot(aim.x-from.x,aim.z-from.z),dy=aim.y-from.y,v=BOW.speed,g=BOW.grav,disc=v**4-g*(g*dx*dx+2*dy*v*v),th=disc>=0?Math.atan2(v*v-Math.sqrt(disc),g*dx):Math.PI/4;
   const hd=new V(aim.x-from.x,0,aim.z-from.z).normalize(),A=arrows[arI++%arrows.length];
   A.v.copy(hd).multiplyScalar(v*Math.cos(th)).setY(v*Math.sin(th));A.o.copy(from);A.g.position.copy(from);A.on=true;A.life=BOW.max/v*1.6;A.g.visible=true;}
@@ -223,6 +232,8 @@ function stepArrows(dt){for(const u of units){if(u.lp){u.lv=(u.lv||new V()).lerp
     if(tgt){hit(me,tgt,BOW.mul*bowFall(tr));tgt.rush=2.5; // a rival hit by an arrow charges the archer
 A.on=false;A.g.visible=false;if(tr>20&&!stepArrows.n){stepArrows.n=1;msg('Uzak atış: '+Math.round(tr)+' m, hasar azaldı. 12 m içinde tam vurur.',1800);}continue;}
     if(A.life<=0||tr>BOW.max||p.y<0){A.on=false;A.g.visible=false;}}}
+const xh=$('xh'),xhT=xh.querySelector('b');
+function updXh(){const on=wpn==='yay'&&playing&&!me.down;xh.style.display=on?'block':'none';if(!on)return;const R=aimRay(bowFrom()),f=bowFall(R.d);xh.className=R.u?(f>.75?'hit':'mid'):'';xhT.textContent=R.u?Math.round(R.d)+' m · %'+Math.round(f*100):'';}
 function setWpn(k){wpn=k;$('wpn').innerHTML=WPN[k]+'<br><small>X</small>';$('atl').textContent=k==='yay'?'Ok at':'Saldır';
   if(me.sp)me.sp.visible=k==='mizrak';if(SW.sword){SW.sword.visible=k==='kilic';SW.bow.visible=k==='yay';}}
 const SW={};
@@ -255,7 +266,7 @@ const MEH={h:null,v:0,grip:null};
 function under(o,a){for(let p=o;p;p=p.parent)if(p===a)return true;return false;}
 const mhv=new V();
 function poseMe(dt,t){if(!MEH.h)return;const H=MEH.h.rig,mv=me.p.distanceTo(me.lp||me.p)/Math.max(dt,1e-4);me.lp=(me.lp||new V()).copy(me.p);
-  MEH.v+=((mv>.5?1:0)-MEH.v)*Math.min(1,dt*8);walkPose(H,t,MEH.v,me.ph*.95);const ax=wpn==='yay'?-1.45:-.35-me.swing*1.6;spearArm(H,ax,0);
+  MEH.v+=((mv>.5?1:0)-MEH.v)*Math.min(1,dt*8);MEH.ph=(MEH.ph||0)+dt*8.5*MEH.v*(me.bk?-1:1);walkPose(H,t,MEH.v,MEH.ph);const ax=wpn==='yay'?-1.45:-.35-me.swing*1.6;spearArm(H,ax,0);
   me.body.updateMatrixWorld(true);H.bones.handR.getWorldPosition(mhv);me.body.worldToLocal(mhv);MEH.grip.position.copy(mhv);MEH.grip.rotation.set(ax+.4,0,0);SW.bow.rotation.x=-.4;}
 function stepUnit(u,dt,t){
   if(u.down){u.down-=dt;if(u.down<=0){u.down=0;u.hp=u.max;u.p.copy(TEAM[u.team].base).add(new V((Math.random()-.5)*6,0,(Math.random()-.5)*6));u.g.visible=true;burst(u.p.clone().add(new V(0,1,0)),TEAM[u.team].c,20);}return;}
@@ -263,7 +274,8 @@ function stepUnit(u,dt,t){
   if(u===me){
     let ix=joy.x,iy=-joy.y;if(keys.KeyW||keys.ArrowUp)iy=1;if(keys.KeyS||keys.ArrowDown)iy=-1;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;
     const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),r=new V().crossVectors(f,UP);mv.addScaledVector(f,iy).addScaledVector(r,ix);const m=Math.min(1,mv.length());
-    if(m>.05){mv.normalize();u.f.lerp(mv,1-Math.exp(-10*dt)).normalize();speed=u.spd*m;}
+    u.f.lerp(f,1-Math.exp(-14*dt)).normalize();u.bk=false;
+    if(m>.05){mv.normalize();const bk=iy<-.2&&Math.abs(iy)>=Math.abs(ix)*.6,sd=!bk&&Math.abs(ix)>Math.abs(iy);u.bk=bk;u.mv=mv.clone();speed=u.spd*m*(bk?.6:sd?.85:1);} // back = walk backwards, sideways = sidestep
   }else{
     u.think-=dt;const foe=(u.rush>0&&!me.down&&u.team!==me.team?me:null)||nearestEnemy(u,9);
     if(foe){const to=foe.p.clone().sub(u.p);to.y=0;const d=to.length();to.normalize();u.f.lerp(to,1-Math.exp(-6*dt)).normalize();
@@ -271,7 +283,7 @@ function stepUnit(u,dt,t){
     else{const g=goalFor(u),to=g.clone().sub(u.p);to.y=0;const d=to.length();if(d>2.5){to.normalize();u.f.lerp(to,1-Math.exp(-4*dt)).normalize();speed=u.spd*.9;}}
   }
   u.rush=Math.max(0,(u.rush||0)-dt);u.drawT=Math.max(0,(u.drawT||0)-dt);if(u===me&&u.drawT>0)speed*=.55;else if(u.rush>0)speed*=1.4;
-  if(speed){u.p.addScaledVector(u.f,speed*dt);clampIsland(u.p);}
+  if(speed){u.p.addScaledVector(u===me&&u.mv?u.mv:u.f,speed*dt);clampIsland(u.p);}
   for(const o of units){if(o===u||o.down)continue;const d=u.p.distanceTo(o.p);if(d<1.1&&d>1e-4)u.p.add(u.p.clone().sub(o.p).setY(0).normalize().multiplyScalar((1.1-d)*.5));}
   u.ph+=dt*(speed?9:2);u.g.position.copy(u.p);u.g.rotation.y=Math.atan2(u.f.x,u.f.z);
   u.legs.forEach((l,i)=>l.rotation.x=Math.sin(u.ph+(i?Math.PI:0))*.6*(speed?1:.1));
@@ -315,8 +327,8 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   for(let i=dns.length-1;i>=0;i--){const d=dns[i];d.t-=dt;d.p.y+=dt*1.5;const v=d.p.clone().project(camera);d.b.style.left=(v.x*.5+.5)*innerWidth+'px';d.b.style.top=(-v.y*.5+.5)*innerHeight+'px';d.b.style.opacity=d.t/.8;if(d.t<=0){d.b.remove();dns.splice(i,1);}}
   const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),tgt=me.p.clone().addScaledVector(f,-5.2).add(new V(0,2.9,0)).addScaledVector(new V(-f.z,0,f.x),.6);camPos.lerp(tgt,1-Math.exp(-6*dt));camera.position.copy(camPos);
   if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake*=Math.exp(-8*dt);}
-  camera.lookAt(me.p.clone().add(new V(0,1.8,0)).addScaledVector(f,2.5).addScaledVector(new V(-f.z,0,f.x),.5));
-  poseMe(dt,t);renderer.render(scene,camera);}
+  camera.lookAt(me.p.clone().add(new V(0,1.8+pitch*4,0)).addScaledVector(f,2.5).addScaledVector(new V(-f.z,0,f.x),.5));
+  poseMe(dt,t);updXh();renderer.render(scene,camera);}
 requestAnimationFrame(frame);
 if(/[?&]test\b/.test(location.search))window.BF={setWpn,attack,shoot,arrows,bowFall,units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepArrows(.05);stepBeacons(.05,i*.05);}}};
 </script>
