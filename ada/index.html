@@ -1015,6 +1015,112 @@ const P={};
 }
 scene.add(pars);pars.scale.setScalar(CK);
 
+// ---------- Blender models: the sculpted Warden and Star Panther (same files as the look test). Loaded after start; the simple shapes stay until they arrive ----------
+const G={ok:false,pok:false};const WS=1.25,KP=1.45,SEAT=new V(0,1.47,0);
+function glbEnv(){ // a soft violet/teal sky to light the metal and skin, made once from a tiny scene
+  const pm=new THREE.PMREMGenerator(renderer),sc=new THREE.Scene(),geo=new THREE.SphereGeometry(10,32,16),col=[];
+  const top=new THREE.Color('#8a90e8'),mid=new THREE.Color('#3a6a9a'),bot=new THREE.Color('#123236'),c=new THREE.Color();
+  const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>0)c.copy(mid).lerp(top,y);else c.copy(mid).lerp(bot,-y);col.push(c.r,c.g,c.b);}
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));sc.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(1.2,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,4.2,3)}));sun.position.set(5,6,4);sc.add(sun);
+  const t=pm.fromScene(sc,.04).texture;pm.dispose();return t;}
+function glbRig(root,glow,env){const bones={},rest={},pos={};
+  root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh)glbPrep(o,glow,env);});
+  root.updateMatrixWorld(true);
+  for(const k in bones){rest[k]={q:bones[k].quaternion.clone(),pw:bones[k].parent.getWorldQuaternion(new THREE.Quaternion())};pos[k]=bones[k].position.clone();}
+  const q=new THREE.Quaternion(),e=new THREE.Euler(),inv=new THREE.Quaternion();
+  return {root,bones,pos,turn(n,x=0,y=0,z=0){const r=rest[n];if(!r)return;q.setFromEuler(e.set(x,y,z));inv.copy(r.pw).invert();bones[n].quaternion.copy(inv).multiply(q).multiply(r.pw).multiply(r.q);}};}
+function glbPrep(o,glow,env){const m=o.material;m.emissiveIntensity=glow;m.envMap=env;m.envMapIntensity=.75;o.castShadow=o.receiveShadow=false;o.frustumCulled=false;
+  for(const k of ['map','normalMap','emissiveMap','roughnessMap'])if(m[k])m[k].anisotropy=4;}
+function glbHide(root,keep){root.traverse(o=>{if((o.isMesh||o.isSprite)&&!keep(o))o.visible=false;});}
+function under(o,a){for(let p=o;p;p=p.parent)if(p===a)return true;return false;}
+async function loadModels(){
+  let GL;try{GL=(await import('three/addons/loaders/GLTFLoader.js')).GLTFLoader;}catch(e){return;}
+  const env=glbEnv(),ld=new GLTFLoader_(GL),get=n=>new Promise((ok,no)=>ld.load('models/'+n+'.glb',ok,undefined,no));
+  try{
+    const [w,h]=await Promise.all([get('warden'),get('head')]);
+    const hero=glbRig(w.scene,1.3,env),gw=new THREE.Group();gw.add(hero.root);
+    const head=h.scene;head.traverse(o=>{if(o.isMesh)glbPrep(o,1,env);});gw.add(head);gw.updateMatrixWorld(true);hero.bones.head.attach(head);
+    hero.root.traverse(o=>{if(o.isMesh&&!G.wMat)G.wMat=o.material;});
+    glbHide(wBody,o=>under(o,W.spear)||o===W.cape);
+    gw.scale.setScalar(WS);wBody.add(gw);
+    // the spear now sits in the right hand of the model
+    const grip=new THREE.Group();wBody.add(grip);grip.add(W.spear);W.spear.position.set(0,0,0);W.grip=grip;
+    W.cape.position.set(0,1.72,-.2);W.cape.scale.set(.75,.5,1);
+    Object.assign(G,{hero,gw,ok:true});applyLook();
+  }catch(e){console.warn('warden model',e);}
+  try{
+    const [p,h]=await Promise.all([get('pars'),get('pars_head')]);
+    const rig=glbRig(p.scene,1.1,env),gp=new THREE.Group();gp.add(rig.root);
+    const head=h.scene,at=new V(0,1.70,1.10),k=1.14;head.scale.setScalar(k);head.position.copy(at).multiplyScalar(1-k);gp.add(head);
+    const flut=[];
+    for(const r of [rig.root,head])r.traverse(o=>{if(!o.isMesh)return;if(r===head)glbPrep(o,1.1,env);
+      const n=o.material.name||'';if(n==='wings')G.wings=o;if(n==='mane')G.mane=o;if(n==='pars')G.pMat=o.material;if(/mane|ruff/.test(n))flut.push(o);});
+    flut.forEach(o=>glbFlutter(o,.075));
+    // crown of light (top stage)
+    const crown=new THREE.Group(),gold=new THREE.MeshBasicMaterial({color:new THREE.Color(1.5,1.05,.42)});
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.155,.006,8,48),gold);ring.rotation.x=Math.PI/2;crown.add(ring);
+    for(let i=0;i<8;i++){const a=i/8*6.283,c=new THREE.Mesh(new THREE.OctahedronGeometry(.02,0),gold);c.scale.set(.8,i%2?2.2:3.6,.8);c.position.set(Math.cos(a)*.155,i%2?.045:.07,Math.sin(a)*.155);crown.add(c);}
+    crown.position.set(0,2.24,.98);gp.add(crown);
+    const seat=new THREE.Object3D();seat.position.copy(SEAT);gp.add(seat);
+    gp.updateMatrixWorld(true);rig.bones.head.attach(head);rig.bones.head.attach(crown);rig.bones.chest.attach(seat);
+    // comet sparks along the tail (top stage)
+    const comet=['tail2','tail3','tail4','tail5'].map((b,i)=>{const s=new THREE.Sprite(addGlow(i>2?'#ffcf7a':'#c9a2ff',.55));s.scale.setScalar((.35+i*.15)/KP);rig.bones[b].add(s);return s;});
+    glbHide(pBody,o=>(under(o,P.stage[2])&&!o.isMesh&&o.scale.x<1)||under(o,P.crown));
+    const pc=P.crown;crown.parent.add(pc);pc.position.copy(crown.position).add(new V(0,.1,0));pc.scale.setScalar(.42);
+    gp.scale.setScalar(KP);pBody.add(gp);
+    Object.assign(G,{rig,gp,crown,seat,comet,pw:0,pok:true});applyMount();applyLook();
+  }catch(e){console.warn('pars model',e);}
+}
+function GLTFLoader_(GL){return new GL();}
+const gTime={value:0},gGust={value:0};
+function glbFlutter(mesh,amount){mesh.material.onBeforeCompile=s=>{s.uniforms.uTime=gTime;s.uniforms.uGust=gGust;
+  s.vertexShader=('uniform float uTime, uGust;\n'+s.vertexShader).replace('#include <begin_vertex>',`#include <begin_vertex>
+    float tip = uv.y * uv.y * ${amount.toFixed(3)}, ph = position.x * 5. + position.y * 4. - position.z * 3.;
+    transformed += tip * vec3(sin(uTime * (1.6 + 5. * uGust) + ph), .7 * sin(uTime * (2.1 + 6. * uGust) + ph * 1.3) + .5 * uGust, .5 * sin(uTime * 1.3 + ph) - .9 * uGust);`);};}
+function glbMountLook(m){if(!G.pok)return;if(G.wings)G.wings.visible=m>=2;if(G.mane)G.mane.visible=m>=1;G.crown.visible=m>=3;G.comet.forEach(c=>c.visible=m>=3);}
+const gv=new V(),gv2=new V();
+/** Each frame: pose the bones of both models from the same state the old shapes used. */
+function glbPose(dt,t,mag,pm,ax,ext){gTime.value=t;
+  if(G.pok){const R=G.rig,T=R.turn,v=Math.min(1,pm*1.2),idle=1-v,b=Math.sin(t*1.5);
+    G.pw+=dt*(5.5+5.5*v)*Math.min(1,v*4+.05);const w=G.pw,hop=Math.sin(w+.9);gGust.value=v;
+    R.bones.hips.position.copy(R.pos.hips);R.bones.hips.position.y+=v*(.075*hop-.03)+.006*b;
+    T('hips',v*.13*Math.cos(w+.9),0,0);T('chest',-v*.20*Math.cos(w+.9)+.008*b,0,0);
+    T('neck',v*(.26+.10*Math.cos(w+.9))+.012*b,.10*idle*Math.sin(t*.37),0);T('head',-v*.16+.05*idle*Math.sin(t*.6),.22*idle*Math.sin(t*.37-.4),.05*idle*Math.sin(t*.5));
+    for(const [n,a,q] of [['f','L',0],['f','R',-.75],['h','L',2.75],['h','R',2.15]]){const S=Math.sin(w+q),F=Math.max(0,Math.cos(w+q));
+      if(n==='f'){T('fup'+a,v*(-.78*S-.10),0,0);T('flo'+a,v*(1.25*F+.08),0,0);T('fpa'+a,v*(.75*F-.25*S),0,0);}
+      else{T('hup'+a,v*(-.72*S-.12-.25*F),0,0);T('hlo'+a,v*(.80*F+.18*S),0,0);T('hpa'+a,v*(-.55*F+.45*S),0,0);}}
+    const sit=mounted?1:0;
+    for(let i=1;i<6;i++)T('tail'+i,-Math.max(v,.85*sit)*[0,.02,.12,.40,.42,.36][i]+v*.07*Math.sin(w-i*.6)+.03*Math.sin(t*1.2-i*.5),.10*Math.sin(t*(1.1+2*v)-i*.7),0);
+    const beat=Math.sin(w*.5),lag=Math.sin(w*.5-.9);
+    for(const [a,k] of [['L',1],['R',-1]]){T('wup'+a,0,.16*v*k,k*(idle*(.16+.035*b)+v*(.42*beat-.12)));
+      T('wlo'+a,0,0,k*(idle*.03*Math.sin(t*1.5-.5)+v*.22*lag));T('wha'+a,0,0,k*(idle*.05*Math.sin(t*1.5-1)+v*.26*Math.sin(w*.5-1.5)));}
+    G.crown.rotation.y=t*.6;
+    pBody.position.y*=.35; // the model's own hips carry the gallop bounce
+    if(mounted){pars.updateMatrixWorld(true);G.seat.getWorldPosition(gv);warden.position.copy(gv);warden.position.y-=.81*WS*CK;}
+  }
+  if(!G.ok)return;
+  const H=G.hero,T=H.turn,sw=Math.sin(walkPh),C=Math.cos(walkPh),b=Math.sin(t*1.7);
+  H.bones.hips.position.copy(H.pos.hips);
+  if(mounted){const v=Math.min(1,pm),sway=Math.cos(G.pw+.6)*v;
+    T('hips',.10+.16*v+.07*sway,0,0);T('spine',.04+.12*v-.05*sway,0,0);T('chest',.02+.10*v+.012*b,0,0);T('head',-.10-.20*v,0,0);
+    for(const [a,k] of [['L',1],['R',-1]]){T('thigh'+a,-1.12-.12*v,0,.44*k);T('shin'+a,.98+.30*v,0,0);T('foot'+a,-.22,0,0);}
+    T('armL',-.62-.22*v+.05*sway,0,-.30);T('foreL',-.62,0,-.30);T('handL',.1,0,0);
+  }else{const v=Math.min(1,mag*1.3),idle=1-v,S=sw;
+    H.bones.hips.position.y+=-.018+v*(.035*Math.abs(C)-.045)+.004*b;
+    T('hips',.10*v,.10*S*v-.12*idle,.03*idle);T('spine',.05*v+.012*b,0,-.02*idle);T('chest',.03*v+.014*b,-.18*S*v+.10*idle,-.015*idle);
+    T('head',-.08*v,.10*S*v+.16*idle*Math.sin(t*.43),0);
+    T('thighL',-.62*S*v-.07*idle,0,.02*idle-.07*v);T('thighR',.62*S*v+.05*idle,0,-.01*idle+.07*v);
+    T('shinL',v*.85*Math.max(0,C)+.10*idle+.12*v,0,0);T('shinR',v*.85*Math.max(0,-C)+.05*idle+.12*v,0,0);
+    T('footL',v*(.25*S-.1)-.03*idle,0,0);T('footR',v*(-.25*S-.1)-.08*idle,0,0);
+    T('armL',.55*S*v+.06*idle,0,-.10*idle-.26*v-.012*b);T('foreL',-.55*v-.28*idle,0,-.06);T('handL',0,0,0);
+  }
+  // spear arm: the same swing the attacks give the old arm
+  T('armR',ax*.85,0,.18);T('foreR',-.35+Math.min(0,ext)*.5,0,0);T('handR',0,0,0);
+  wBody.updateMatrixWorld(true);H.bones.handR.getWorldPosition(gv);wBody.worldToLocal(gv);
+  W.grip.position.copy(gv);W.grip.rotation.set(ax,0,0);W.spear.position.y=-.15-ext;
+}
+
 // ---------- Lumora Stones: crystal shards of the broken planet fall from the sky; breaking one frees Blight waves, then pays out ----------
 let stone=null,stoneT=/[?&]olay\b/.test(location.search)?4:40;
 const STONE_DAY=6; // rewarded stones per day; after that a stone still gives a little Öz (no pressure, nothing lost)
@@ -1148,7 +1254,8 @@ const MST=[{n:'Genç Pars'},
   for(let k=0;k<14;k++){const st_=new THREE.Sprite(addGlow('#ffffff',.9));st_.scale.setScalar(.22);const a=Math.random()*6.283;st_.position.set(Math.cos(a)*.6,1.45+Math.sin(a)*.5,-.9+Math.random()*1.9);s3.add(st_);}
   P.stage=[s1,s2,s3];
 }
-function applyMount(){const m=st.mst||0;P.stage.forEach((g,i)=>g.visible=m>i);P.halo.visible=m>=3;P.crownL.forEach(c=>c.visible=m>=3);P.comet.forEach(c=>c.visible=m>=3);}
+function applyMount(){const m=st.mst||0;P.stage.forEach((g,i)=>g.visible=m>i);P.halo.visible=m>=3;P.crownL.forEach(c=>c.visible=m>=3);P.comet.forEach(c=>c.visible=m>=3);
+  if(G.pok){P.halo.visible=false;P.crownL.forEach(c=>c.visible=false);P.comet.forEach(c=>c.visible=false);glbMountLook(m);}}
 let mTrailT=0;
 function updMount(dt,t,moving){const m=st.mst||0;if(!m)return;
   P.mane.forEach((pv,i)=>{pv.rotation.x=-1.2-moving*.5+Math.sin(t*5-i*.5)*(.12+moving*.15);});
@@ -1701,6 +1808,7 @@ function applyLook(){
   W.armorM.color.set(ad?ad.col:'#8a96c8');W.armorM.emissive.set(ad?ad.em:'#1c2448');W.armorM.emissiveIntensity=ad?Math.min(.8,ad.glow*.6):.55;
   const pk=pick('pars')||(st.parsSkin!=='std'?'pars:'+st.parsSkin:null),pd=cosDef(pk);
   P.hideM.color.set(pd?pd.col:'#3d3a8c');P.hideM.emissive.set(pd?pd.em:'#1a1660');P.hideM.emissiveIntensity=pd?pd.glow*.7:.7;
+  if(G.wMat)G.wMat.color.set('#ffffff').lerp(new THREE.Color(ad?ad.col:'#ffffff'),ad?.45:0);if(G.pMat)G.pMat.color.set('#ffffff').lerp(new THREE.Color(pd?pd.col:'#ffffff'),pd?.45:0);
   const ik=pick('iz')||(st.trail!=='std'?'iz:'+st.trail:null),id=cosDef(ik);tc.set(id?id.col:'#7ffff0');
 }
 function wear(key){const d=cosDef(key);if(!d)return;const v=key.split(':')[1];
@@ -2132,6 +2240,7 @@ function frame(){
     else{ax=-1.0-w*2.0+k*2.25-r*.25;lean=k*.3-r*.3;ext=k*.4-r*.4;}}
   W.arms[0].rotation.x=ax;W.spear.position.y=-.78-ext;
   wBody.rotation.y=twist;wBody.rotation.x=lean;W.arms[1].rotation.z=cur===1?-twist*.3:0;
+  glbPose(dt,t,mag,parsMoving,ax,ext);
   warden.updateMatrixWorld(true);
   updTrail(cur>=0&&mp>MOVES[cur].a-.08&&mp<MOVES[cur].b+.12);
   if(shock.t<.45){shock.t+=dt;const q=shock.t/.45;shock.m.visible=true;shock.m.position.set(shock.p.x,walkH(shock.p.x,shock.p.z)+.15,shock.p.z);shock.m.scale.setScalar(1+q*(mounted?7:5));shock.m.material.opacity=1-q;}else shock.m.visible=false;
@@ -2139,7 +2248,7 @@ function frame(){
   W.tglow.material.opacity=.6+glow*.4;W.tglow.scale.setScalar((1+Math.min(1.5,st.slv*.04))*(1+glow*.6));
 
   // camera
-  const wy=warden.position.y,back=(mounted?6.4:4.3)*zoomK,upOff=(mounted?3.3:2.2)*zoomK,side=mounted?.35:.55;
+  const wy=warden.position.y,back=(mounted?6:4.3)*zoomK,upOff=(mounted?3.2:2.2)*zoomK,side=mounted?.35:.55;
   camTgt.set(pN.x,wy+upOff*(1-pitchK*.75),pN.z).addScaledVector(camF,-back*(1-pitchK*.2)).addScaledVector(tmp.set(-camF.z,0,camF.x),side);
   if(first){camPos.copy(camTgt);first=false;}
   camPos.lerp(camTgt,1-Math.exp(-6*dt));
@@ -2266,6 +2375,7 @@ function frame(){
   requestAnimationFrame(frame);
 }
 boot();
+loadModels();
 
 $('load').style.display='none';$('go').style.display='inline-block';
 $('go').addEventListener('click',()=>{$('intro').style.display='none';try{const el=document.documentElement;if(el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}clock.getDelta();initAudio();onStart();});
