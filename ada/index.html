@@ -111,6 +111,8 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 .hsw{width:28px;height:28px;border-radius:50%;border:2px solid #0008;cursor:pointer}.hsw.on{border-color:#fff;box-shadow:0 0 0 2px #5ffff0}
 .hwear{background:#14123a;border:2px solid #3a3670;border-radius:8px;color:#e8e6ff;padding:6px 10px;font:600 13px system-ui;cursor:pointer}.hwear.on{border-color:#ffcf7a;background:#3a2a10}
 .hnote{font-size:12px;opacity:.75;margin:4px 0}
+#wpn small,#fly small{display:block;font-size:9px;opacity:.75}#fly{border-color:var(--teal)}
+#flyud{position:fixed;right:calc(env(safe-area-inset-right) + 200px);bottom:calc(env(safe-area-inset-bottom) + 24px);display:none;flex-direction:column;gap:8px}body.flying #flyud{display:flex}#flyud .rb{width:52px;height:52px;font-size:18px}
 </style>
 <script src="../shared/guard.js"></script>
 <script src="../shared/intro.js"></script>
@@ -155,6 +157,10 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
   <button class="rb" id="upg" data-k="U">Yükselt</button>
   <button class="rb" id="pulse" data-k="Q">Darbe</button>
   <button class="rb" id="tilt" aria-pressed="false">Eğim</button>
+  <button class="rb" id="wpn" data-k="X">Mızrak</button>
+  <button class="rb" id="fly" data-k="T" style="visibility:hidden">Uç</button>
+</div>
+<div id="flyud"><button class="rb" id="fup" data-k="R">▲</button><button class="rb" id="fdn" data-k="V">▼</button>
 </div>
 <div id="cmb"></div>
 
@@ -1033,7 +1039,7 @@ async function setHero(id){
   const n=++heroBusy;G.env=G.env||softEnv(renderer);
   let h;try{h=await(G.cast[id]||(G.cast[id]=makeHero(id,'../shared/models/',G.env).catch(e=>{delete G.cast[id];throw e;})));}catch(e){console.warn('hero model',e);return null;}
   if(n!==heroBusy)return h;
-  if(!G.grip){glbHide(wBody,o=>under(o,W.spear)||o===W.cape);const grip=new THREE.Group();wBody.add(grip);grip.add(W.spear);W.spear.position.set(0,0,0);W.grip=grip;
+  if(!G.grip){glbHide(wBody,o=>under(o,W.spear)||under(o,W.sword)||under(o,W.bow)||o===W.cape);const grip=new THREE.Group();wBody.add(grip);grip.add(W.spear,W.sword,W.bow);W.spear.position.set(0,0,0);W.grip=grip;
     W.cape.position.set(0,1.72,-.2);W.cape.scale.set(.75,.5,1);G.grip=grip;}
   if(G.cur)wBody.remove(G.cur.group);h.group.scale.setScalar(WS);wBody.add(h.group);
   G.cur=h;G.hero=h.rig;G.wMat=h.mat;G.ok=true;heroS.id=h.id;heroSave(heroS);applyLook();
@@ -1088,18 +1094,20 @@ function glbMountLook(m){if(!G.pok)return;if(G.wings)G.wings.visible=m>=2;if(G.m
 const gv=new V();
 /** Each frame: pose the bones of both models from the same state the old shapes used. */
 function glbPose(dt,t,mag,pm,ax,ext){gTime.value=t;
-  if(G.pok){const R=G.rig,T=R.turn,v=Math.min(1,pm*1.2),idle=1-v,b=Math.sin(t*1.5);
+  G.fk=(G.fk||0)+((fly.on&&fly.alt>1?1:0)-(G.fk||0))*Math.min(1,dt*3);const fk=G.fk;
+  if(G.pok){const R=G.rig,T=R.turn,v=Math.min(1,Math.max(pm*1.2,fk*.9))*(1-fk*.0),idle=1-v,b=Math.sin(t*1.5);
     G.pw+=dt*(5.5+5.5*v)*Math.min(1,v*4+.05);const w=G.pw,hop=Math.sin(w+.9);gGust.value=v;
     R.bones.hips.position.copy(R.pos.hips);R.bones.hips.position.y+=v*(.075*hop-.03)+.006*b;
     T('hips',v*.13*Math.cos(w+.9),0,0);T('chest',-v*.20*Math.cos(w+.9)+.008*b,0,0);
     T('neck',v*(.26+.10*Math.cos(w+.9))+.012*b,.10*idle*Math.sin(t*.37),0);T('head',-v*.16+.05*idle*Math.sin(t*.6),.22*idle*Math.sin(t*.37-.4),.05*idle*Math.sin(t*.5));
     for(const [n,a,q] of [['f','L',0],['f','R',-.75],['h','L',2.75],['h','R',2.15]]){const S=Math.sin(w+q),F=Math.max(0,Math.cos(w+q));
-      if(n==='f'){T('fup'+a,v*(-.78*S-.10),0,0);T('flo'+a,v*(1.25*F+.08),0,0);T('fpa'+a,v*(.75*F-.25*S),0,0);}
-      else{T('hup'+a,v*(-.72*S-.12-.25*F),0,0);T('hlo'+a,v*(.80*F+.18*S),0,0);T('hpa'+a,v*(-.55*F+.45*S),0,0);}}
+      const lv=v*(1-fk);
+      if(n==='f'){T('fup'+a,lv*(-.78*S-.10)-fk*.9,0,0);T('flo'+a,lv*(1.25*F+.08)+fk*1.4,0,0);T('fpa'+a,lv*(.75*F-.25*S)+fk*.6,0,0);}
+      else{T('hup'+a,lv*(-.72*S-.12-.25*F)+fk*.8,0,0);T('hlo'+a,lv*(.80*F+.18*S)+fk*.4,0,0);T('hpa'+a,lv*(-.55*F+.45*S)-fk*.3,0,0);}}
     const sit=mounted?1:0;
     for(let i=1;i<6;i++)T('tail'+i,-Math.max(v,.85*sit)*[0,.02,.12,.40,.42,.36][i]+v*.07*Math.sin(w-i*.6)+.03*Math.sin(t*1.2-i*.5),.10*Math.sin(t*(1.1+2*v)-i*.7),0);
     const beat=Math.sin(w*.5),lag=Math.sin(w*.5-.9);
-    for(const [a,k] of [['L',1],['R',-1]]){T('wup'+a,0,.16*v*k,k*(idle*(.16+.035*b)+v*(.42*beat-.12)));
+    for(const [a,k] of [['L',1],['R',-1]]){T('wup'+a,0,.16*v*k,k*(idle*(.16+.035*b)+v*((.42+.2*fk)*beat-.12)));
       T('wlo'+a,0,0,k*(idle*.03*Math.sin(t*1.5-.5)+v*.22*lag));T('wha'+a,0,0,k*(idle*.05*Math.sin(t*1.5-1)+v*.26*Math.sin(w*.5-1.5)));}
     G.crown.rotation.y=t*.6;
     pBody.position.y*=.35; // the model's own hips carry the gallop bounce
@@ -1321,7 +1329,7 @@ function boot(){
   parsN.copy(pN).add(new V(1.8,0,1.5));
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null')||{};const c9=v=>Math.max(0,Math.min(9,v|0));
     if(s.ref)st.ref={s:c9(s.ref.s),a:c9(s.ref.a)};if(s.rpity)st.rpity={s:Math.min(6,s.rpity.s|0),a:Math.min(6,s.rpity.a|0)};
-    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;}catch(e){}
+    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;if(typeof s.wpn==='string')st.wpn=s.wpn;if(typeof s.flyTry==='string')st.flyTry=s.flyTry;}catch(e){}
   blights.forEach(respawnBlight);rebuildDeco();applyMount();refLook();collectCamBlock();
   pets.forEach((p,i)=>p.p.set(10+(i-1)*2.5,0,12));
   buildings.forEach((b,i)=>{lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;});
@@ -1329,7 +1337,7 @@ function boot(){
 }
 function save(){
   if(window.OWGuard&&OWGuard.importing)return;
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen','wpn','flyTry'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
@@ -1364,7 +1372,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(e.code==='KeyB'){buildMode(!BLD.on);return;}
   if(BLD.on){if(e.code==='KeyZ'){$('bprev').click();return;}if(e.code==='KeyX'){$('bnext').click();return;}if(e.code==='KeyR'){BLD.rot+=Math.PI/4;return;}if(e.code==='Enter'){doPlace();return;}if(e.code==='Delete'||e.code==='Backspace'){doRemove();return;}if(e.code==='Space'){e.preventDefault();return;}}
   if(e.code==='KeyJ'||e.code==='Tab'){openQuests();return;}if(e.code==='KeyK'){openEvent();return;}if(e.code==='KeyH'){openHelp();return;}if(e.code==='KeyU'){renderPanel();$('panel').style.display='grid';return;}if(e.code==='KeyC'&&!e.repeat)callPars();
-  keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(!e.repeat){attack();tutS.atk++;}}if(e.repeat)return;if(e.code==='KeyE')toggleMount();if(e.code==='KeyF')$('act').click();if(e.code==='KeyG')$('act2').click();if(e.code==='KeyQ')pulse();});
+  keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(!e.repeat){attack();tutS.atk++;}}if(e.repeat)return;if(e.code==='KeyE')toggleMount();if(e.code==='KeyX')cycleWeapon();if(e.code==='KeyT')toggleFly();if(e.code==='KeyF')$('act').click();if(e.code==='KeyG')$('act2').click();if(e.code==='KeyQ')pulse();});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const cv=renderer.domElement;
@@ -1410,6 +1418,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 $('menu').addEventListener('click',()=>openMenu());
 
 function toggleMount(){
+  if(fly.on){toast('Önce yere in (Uç düğmesi ya da T)');return;}
   if(!summoned){toast('Önce yukarıdan kankayı çağır');return;}
   const d=pars.position.distanceTo(warden.position);
   const rt=new V().crossVectors(head,UP).normalize();
@@ -1433,12 +1442,18 @@ $('bprev').addEventListener('click',()=>{BLD.i=(BLD.i+DKEYS.length-1)%DKEYS.leng
 $('brot').addEventListener('click',()=>{BLD.rot+=Math.PI/4;});$('bplace').addEventListener('click',doPlace);$('bdel').addEventListener('click',doRemove);
 if(matchMedia('(pointer:fine)').matches)document.body.classList.add('fine');
 // ---------- combat: 3-hit combo ----------
-const MOVES=[
+const SPEAR_M=[
   {name:'Dürtme',dur:.40,a:.30,b:.50,reach:[3.8,5.4],arc:.55,mul:1,  push:[1.2,2.2]},
   {name:'Savuruş',dur:.48,a:.35,b:.58,reach:[3.5,4.9],arc:-.3,mul:1.25,push:[1.6,2.8]},
   {name:'Çarpma',dur:.70,a:.45,b:.62,reach:[3.9,5.8],arc:-2,mul:1.9,push:[2.6,4]}];
+// sword: about 7% more damage per second than the spear, but 1.2 m less reach; the third cut hits all around
+const SWORD_M=[
+  {name:'Kesik',dur:.30,a:.28,b:.52,reach:[2.6,4.0],arc:.3,mul:.85,push:[.8,1.5]},
+  {name:'Ters Kesik',dur:.32,a:.28,b:.55,reach:[2.6,4.0],arc:.2,mul:.95,push:[.9,1.6]},
+  {name:'Dönen Kesik',dur:.55,a:.40,b:.65,reach:[3.0,4.4],arc:-1.01,mul:1.5,push:[1.8,3]}];
+let MOVES=SPEAR_M;
 let cur=-1,last=-1,moveT=0,moveHit=false,queued=false,comboWin=0,hitStop=0,shake=0,comboCount=0;
-function attack(){if(cur>=0){if(moveT>MOVES[cur].dur*.3)queued=true;return;}startMove(comboWin>0?(last+1)%3:0);}
+function attack(){if(wpnK==='yay'||fly.on){shoot();return;}if(cur>=0){if(moveT>MOVES[cur].dur*.3)queued=true;return;}startMove(comboWin>0?(last+1)%3:0);}
 function startMove(i){
   cur=i;moveT=0;moveHit=false;queued=false;trail.pts.length=0;
   let best=null,bd=mounted?9:7.5;
@@ -1481,6 +1496,101 @@ function doHit(){
   else if(cur===2)shake=.22;
   save();
 }
+// ---------- weapons: spear (reach), sword (fast, close), bow (arrows that fly for real, damage falls with distance) ----------
+const WPN={mizrak:'Mızrak',kilic:'Kılıç',yay:'Yay'},WKEYS=['mizrak','kilic','yay'];
+let wpnK=WKEYS.includes(st.wpn)?st.wpn:'mizrak';
+// Bow balance (see help): full damage up to 12 m, then down to half at 30 m, a third at 40 m (the arrow's limit).
+// One arrow = 0.7 x spear base, one shot per 0.6 s, so the bow's damage per second is about 45% of the spear's at close range
+// and drops further away: you trade damage for safety. From the air arrows do 20% less, and the wings tire.
+const BOW={speed:42,grav:12,max:40,cd:.6,mul:.7,full:12,half:30,airMul:.8,crit:.12};
+function bowFall(d){if(d<=BOW.full)return 1;if(d<=BOW.half)return 1-.5*(d-BOW.full)/(BOW.half-BOW.full);return Math.max(.35,.5-.15*(d-BOW.half)/(BOW.max-BOW.half));}
+{ // sword and bow meshes: they ride on the same hand as the spear
+  const gold=M('#ffcf7a',{metalness:.9,roughness:.22,emissive:'#7a4a00',emissiveIntensity:.5}),dark=M('#22263e',{metalness:.4,roughness:.5});
+  const blade=M('#dfe8ff',{metalness:.9,roughness:.15,emissive:'#2a5a70',emissiveIntensity:.6});
+  const sw=new THREE.Group();const add=(m,x,y,z,p)=>{m.position.set(x,y,z);p.add(m);return m;};
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.26,8),dark),0,-.05,0,sw);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.34,.05,.07),gold),0,.1,0,sw);
+  const bl=add(new THREE.Mesh(new THREE.BoxGeometry(.09,1.05,.025),blade),0,.65,0,sw);
+  add(new THREE.Mesh(new THREE.ConeGeometry(.064,.18,4),blade),0,1.26,0,sw).scale.z=.3;
+  add(new THREE.Mesh(new THREE.BoxGeometry(.02,.95,.03),B('#5ffff0')),0,.62,0,sw);
+  const sa=new THREE.Object3D();sa.position.y=1.3;sw.add(sa);const sb=new THREE.Object3D();sb.position.y=.2;sw.add(sb);
+  sw.rotation.x=Math.PI;sw.visible=false;W.sword=sw;W.swA=sa;W.swB=sb;
+  const bw=new THREE.Group(),arc=new THREE.Mesh(new THREE.TorusGeometry(.62,.03,6,24,Math.PI),gold);arc.rotation.set(0,Math.PI/2,Math.PI);bw.add(arc);
+  const strG=new THREE.BufferGeometry().setFromPoints([new V(0,0,-.62),new V(0,0,.62)]);const str=new THREE.Line(strG,new THREE.LineBasicMaterial({color:'#bff'}));bw.add(str);
+  const gl=new THREE.Sprite(addGlow('#5ffff0',.5));gl.scale.setScalar(.5);gl.position.y=-.62;bw.add(gl);
+  bw.visible=false;W.bow=bw;
+}
+function setWeapon(k,quiet){if(cur>=0){cur=-1;queued=false;comboWin=0;comboCount=0;$('cmb').style.opacity=0;}wpnK=k;st.wpn=k;MOVES=k==='kilic'?SWORD_M:SPEAR_M;
+  const par=W.spear.parent;if(W.sword.parent!==par){par.add(W.sword);par.add(W.bow);}
+  W.spear.visible=k==='mizrak';W.sword.visible=k==='kilic';W.bow.visible=k==='yay';
+  W.trA=k==='kilic'?W.swA:null;W.trB=k==='kilic'?W.swB:null;
+  $('wpn').innerHTML=WPN[k]+'<small>değiştir</small>';$('atk').firstChild.textContent=k==='yay'?'Ok at':'Saldır';
+  if(!quiet){toast(k==='yay'?'Yay: uzaktan vur. 12 m\'ye kadar tam hasar, uzaklaştıkça azalır.':k==='kilic'?'Kılıç: hızlı ve yakın, üçüncü vuruş etrafı biçer.':'Mızrak: uzun erim, güçlü çarpma.',2400);save();}}
+function cycleWeapon(){if(fly.on){toast('Uçarken sadece yay kullanılır');return;}setWeapon(WKEYS[(WKEYS.indexOf(wpnK)+1)%3]);}
+// arrows: a small pool, real flight with gravity, aimed at the target you look at
+const arrows=[...Array(14)].map(()=>{const g=new THREE.Group();
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.8,5),B('#f0e0b0'));shaft.rotation.x=Math.PI/2;g.add(shaft);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.04,.14,4),B('#5ffff0'));tip.rotation.x=Math.PI/2;tip.position.z=.45;g.add(tip);
+  const gl=new THREE.Sprite(addGlow('#5ffff0',.7));gl.scale.setScalar(.45);gl.position.z=.45;g.add(gl);
+  g.visible=false;scene.add(g);return {g,v:new V(),o:new V(),life:0,on:false,air:false,prev:new V()};});
+let bowCd=0,bowDraw=0,arI=0;
+function bowTarget(from){let best=null,bs=-1;
+  for(const b of blights){if(b.dead||(b.stone&&b.fall>0))continue;const c=b.g.position,d=c.distanceTo(from);if(d>BOW.max+2)continue;
+    const to=tmp.copy(c).sub(from);to.y=0;const L=to.length()||1,dot=(to.x*camF.x+to.z*camF.z)/L;
+    const s=(L<6?.2:0)+dot-d/120;if(dot>.82&&s>bs){bs=s;best=b;}} // inside a cone of about 35 degrees around where you look
+  return best;}
+function shoot(){
+  if(bowCd>0)return;bowCd=BOW.cd;bowDraw=.25;
+  const from=warden.position.clone().add(new V(0,(mounted?2.3:1.35),0)).addScaledVector(head,.5);
+  const b=bowTarget(from),A=arrows[arI++%arrows.length];
+  let aim=b?b.g.position.clone().add(new V(0,b.boss?2.4:b.stone?2.2:1,0)):from.clone().addScaledVector(camF,30).add(new V(0,fly.alt>2?-fly.alt*.6:1.5,0));
+  if(b){const to=flat(b.g.position.clone().sub(warden.position));head.lerp(to,.9);flat(head);
+    if(b._v)for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=b.g.position.clone().addScaledVector(b._v,tf+.05).add(new V(0,b.boss?2.4:b.stone?2.2:1,0));}} // lead a moving target
+  const dx=Math.hypot(aim.x-from.x,aim.z-from.z),dy=aim.y-from.y,v=BOW.speed,g=BOW.grav;
+  const disc=v**4-g*(g*dx*dx+2*dy*v*v);const th=disc>=0?Math.atan2(v*v-Math.sqrt(disc),g*dx):Math.PI/4; // low arc that lands on the aim point
+  const hd=new V(aim.x-from.x,0,aim.z-from.z).normalize();
+  A.v.copy(hd).multiplyScalar(v*Math.cos(th)).setY(v*Math.sin(th));A.o.copy(from);A.g.position.copy(from);A.prev.copy(from);A.life=BOW.max/v*1.6;A.on=true;A.air=fly.alt>2;A.g.visible=true;
+  sfx('ui');
+}
+function updArrows(dt){bowCd=Math.max(0,bowCd-dt);bowDraw=Math.max(0,bowDraw-dt);
+  if(dt>0)for(const b of blights){const q=b.g.position;if(b._lp){const v=tmp.copy(q).sub(b._lp);v.y=0;if(v.length()>2)v.set(0,0,0);v.divideScalar(dt).clampLength(0,9);b._v=(b._v||new V()).lerp(v,.3);}else b._lp=new V();b._lp.copy(q);}
+  for(const A of arrows){if(!A.on)continue;A.life-=dt;A.prev.copy(A.g.position);A.v.y-=BOW.grav*dt;A.g.position.addScaledVector(A.v,dt);
+    A.g.lookAt(tmp.copy(A.g.position).add(A.v));
+    const p=A.g.position,trav=p.distanceTo(A.o);let hit=null;
+    for(const b of blights){if(b.dead||(b.stone&&b.fall>0))continue;const r=b.boss?1.8:b.stone?1.6:b.nest?1.4:1,c=tmp.copy(b.g.position);c.y+=b.boss?2.2:b.stone?2:.9;
+      // segment-sphere test so fast arrows never pass through
+      const ab=new V().subVectors(p,A.prev),ac=new V().subVectors(c,A.prev),t=Math.max(0,Math.min(1,ac.dot(ab)/Math.max(1e-6,ab.lengthSq())));
+      if(ac.sub(ab.multiplyScalar(t)).length()<r){hit=b;break;}}
+    if(hit){const crit=Math.random()<(A.air?.06:BOW.crit),f=bowFall(trav)*(A.air?BOW.airMul:1);
+      const dmg=Math.max(1,Math.round((spearDmg()*BOW.mul+(mounted?parsDmg()*.15:0))*f*(crit?1.8:1)));
+      hurtBlight(hit,dmg,crit,A.o,.35);if(f<.75)dmgNote(hit,Math.round(trav));A.on=false;A.g.visible=false;gainXp(1);continue;}
+    if(A.life<=0||trav>BOW.max||p.y<walkH(p.x,p.z)-.2){A.on=false;A.g.visible=false;if(p.y<walkH(p.x,p.z))burst(p,'#5ffff0',6,2);}}}
+let noteT=0;function dmgNote(b,d){if(noteT>0)return;noteT=2.5;toast('Uzak atış: '+d+' m, hasar azaldı. 12 m içinde tam vurur.',1800);}
+// flying: a winged Star Panther (Yıldız stage) can take to the sky. Before that a 60 s trial flight once a day
+const fly={on:false,alt:0,want:0,en:100,trial:false,tT:0,day:''};
+const FLY={min:3,max:18,cruise:8,drain:100/45,regen:100/20,climb:5};
+function canFly(){return mounted&&(st.mst||0)>=2;}
+function toggleFly(){
+  if(fly.on){fly.want=0;fly.landing=true;toast('İniyorsun…',1200);return;}
+  if(!mounted){toast('Uçmak için önce Yıldız Pars\'a bin');return;}
+  if(fly.en<15){toast('Kanatlar yorgun, biraz yerde dinlensin');return;}
+  if(!canFly()){const k=today();if(st.flyTry===k){toast('Kanat denemesi bugün yapıldı. Kalıcı uçuş Pars "Yıldız" aşamasında açılır (Bakıcı Lysa).',3200);return;}
+    st.flyTry=k;fly.trial=true;fly.tT=60;toast('Kanat denemesi: 60 saniye uç! Kalıcı uçuş Yıldız aşamasında açılır.',3000);glbMountLook(Math.max(2,st.mst||0));}
+  fly.on=true;fly.landing=false;fly.want=FLY.cruise;if(wpnK!=='yay'){fly.prevW=wpnK;setWeapon('yay',true);}
+  toast('Uçuyorsun! Yay hazır. ▲▼ ile yüksel ve alçal.',2200);sfx('up');ev('fly');save();}
+function endFly(){fly.on=false;fly.landing=false;fly.alt=0;fly.want=0;if(fly.trial){fly.trial=false;applyMount();}if(fly.prevW){setWeapon(fly.prevW,true);fly.prevW=null;}}
+function updFly(dt){
+  if(fly.on){fly.en=Math.max(0,fly.en-FLY.drain*dt);if(fly.trial){fly.tT-=dt;if(fly.tT<=0&&!fly.landing){fly.want=0;fly.landing=true;toast('Kanat denemesi bitti, iniyorsun.',1800);}}
+    if(fly.en<=0&&!fly.landing){fly.want=0;fly.landing=true;toast('Kanatlar yoruldu, iniyorsun.',1800);}
+    if(!fly.landing){if(keys.KeyR||flyBtn.up)fly.want=Math.min(FLY.max,fly.want+FLY.climb*dt);if(keys.KeyV||flyBtn.dn)fly.want=Math.max(FLY.min,fly.want-FLY.climb*dt);}
+    fly.alt+=(fly.want-fly.alt)*Math.min(1,dt*1.6);if(fly.landing)fly.alt=Math.max(0,fly.alt-3*dt);if(fly.landing&&fly.alt<.15)endFly();}
+  else fly.en=Math.min(100,fly.en+FLY.regen*dt);
+  const show=mounted||fly.on;$('fly').style.visibility=show?'visible':'hidden';
+  $('fly').innerHTML=(fly.on?'İn':'Uç')+'<small>'+(fly.trial?Math.ceil(fly.tT)+' sn':Math.round(fly.en)+'%')+'</small>';
+  document.body.classList.toggle('flying',fly.on);
+}
+const flyBtn={up:false,dn:false};
+
 const dns=[...Array(14)].map(()=>{const d=document.createElement('div');d.className='dn';document.body.appendChild(d);return {d,t:0,p:new V()};});
 let dnI=0;
 function dmgNum(p,v,crit){const o=dns[dnI++%dns.length];o.t=.85;o.p.copy(p);o.d.textContent=crit?v+'!':v;o.d.className='dn'+(crit?' c':'');o.d.style.display='block';}
@@ -1498,7 +1608,7 @@ trail.mesh=new THREE.Mesh(trail.geo,new THREE.MeshBasicMaterial({vertexColors:tr
 trail.mesh.frustumCulled=false;scene.add(trail.mesh);
 const tc=new THREE.Color('#7ffff0');
 function updTrail(active){
-  if(active){const a=new V(),b=new V();W.tip.getWorldPosition(a);W.sbase.getWorldPosition(b);trail.pts.unshift([a,b]);}
+  if(active){const a=new V(),b=new V();(W.trA||W.tip).getWorldPosition(a);(W.trB||W.sbase).getWorldPosition(b);trail.pts.unshift([a,b]);}
   else if(trail.pts.length)trail.pts.pop();
   if(trail.pts.length>TN)trail.pts.length=TN;
   const n=trail.pts.length;
@@ -1510,6 +1620,8 @@ const shock={t:9,p:new V(),m:new THREE.Mesh(new THREE.RingGeometry(.8,1,48),new 
 shock.m.rotation.x=-Math.PI/2;scene.add(shock.m);shock.m.visible=false;
 const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 $('atk').addEventListener('click',()=>{attack();tutS.atk++;});
+$('wpn').addEventListener('click',cycleWeapon);$('fly').addEventListener('click',toggleFly);
+for(const [id,k] of [['fup','up'],['fdn','dn']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();flyBtn[k]=true;});for(const ev_ of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev_,()=>flyBtn[k]=false);}
 $('mnt').addEventListener('click',toggleMount);
 $('upg').addEventListener('click',()=>{renderPanel();$('panel').style.display='grid';});
 $('close').addEventListener('click',()=>$('panel').style.display='none');
@@ -2069,7 +2181,7 @@ function updTut(dt){
 // ---------- controls help (keyboard + touch) ----------
 function openHelp(){
   dlg('Kontroller',TOUCH?'Dokunmatik ekran':'Klavye ve fare',`<table style="width:100%;font-size:14px;border-collapse:collapse;text-align:left">
-   ${[['Yürü','W A S D / oklar','Sol yarıda sürükle'],['Kamera','Fareyle sürükle','Sağ yarıda sürükle'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Kankayı çağır / gönder','C','Kankayı çağır'],['Bin / in','E','Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
+   ${[['Yürü','W A S D / oklar','Sol yarıda sürükle'],['Kamera','Fareyle sürükle','Sağ yarıda sürükle'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (mızrak, kılıç, yay)','X','Silah'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Kankayı çağır'],['Bin / in','E','Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
    <button class="sb" data-a="ok">Tamam</button>`,()=>$('dlg').style.display='none');}
 let zoomK=1;
 // graphics quality
@@ -2182,7 +2294,8 @@ function frame(){
   if(mag>0.08){
     mv.normalize();head.lerp(mv,1-Math.exp(-(mounted?6:10)*dt));flat(head);
     const speed=(mounted?parsSpeed()*.85:5.6)*mag;
-    moveActor(pN,mv,speed*dt,mounted?1:.6);if(mounted)ev('ride',speed*dt);
+    if(fly.on&&fly.alt>4.5){pN.addScaledVector(mv,speed*1.15*dt);const r=Math.hypot(pN.x,pN.z);if(r>RI-3)pN.multiplyScalar((RI-3)/r);}
+    else moveActor(pN,mv,speed*dt,mounted?1:.6);if(mounted)ev('ride',speed*dt);
     if(look.id===null&&iy>0.2){camF.lerp(head,1-Math.exp(-1.3*dt*mag));flat(camF);}
     walkPh+=dt*speed*1.6;
   }else walkPh*=0.9;
@@ -2200,7 +2313,7 @@ function frame(){
     else{parsF.lerp(head,1-Math.exp(-2*dt));flat(parsF);}
   }
   gallop+=dt*(2+parsMoving*12);
-  orient(pars,parsN,parsF,walkH(parsN.x,parsN.z));
+  orient(pars,parsN,parsF,walkH(parsN.x,parsN.z)+fly.alt);
   const g=Math.min(1,parsMoving*1.4);
   P.legs.forEach((l,i)=>{const ph=gallop+(i<2?0:Math.PI)+(i%2)*.5;l.hip.rotation.x=Math.sin(ph)*.7*g;l.knee.rotation.x=Math.max(0,-Math.cos(ph))*.9*g+.05;});
   pBody.position.y=Math.abs(Math.sin(gallop))*.18*g+Math.sin(t*1.5)*.03;
@@ -2217,7 +2330,7 @@ function frame(){
 
   // Warden pose
   if(mounted){
-    orient(warden,parsN,parsF,walkH(parsN.x,parsN.z)+(pBody.position.y+1.15)*CK);
+    orient(warden,parsN,parsF,walkH(parsN.x,parsN.z)+fly.alt+(pBody.position.y+1.15)*CK);
     W.legs[0].rotation.set(-1.3,0,.35);W.legs[1].rotation.set(-1.3,0,-.35);W.knees.forEach(k=>k.rotation.x=1.25);wBody.position.y=0;
   }else{
     orient(warden,pN,head,walkH(pN.x,pN.z));
@@ -2225,7 +2338,7 @@ function frame(){
     W.legs[0].rotation.set(sw,0,0);W.legs[1].rotation.set(-sw,0,0);const kb=Math.min(1,mag*1.5);W.knees[0].rotation.x=Math.max(0,-Math.sin(walkPh))*.9*kb+.05;W.knees[1].rotation.x=Math.max(0,Math.sin(walkPh))*.9*kb+.05;W.elbows[1].rotation.x=-.3-Math.abs(sw)*.3;
     W.arms[1].rotation.x=sw*.8;wBody.position.y=Math.abs(Math.sin(walkPh))*.08;
   }
-  let ax=-1.0,ext=0,twist=0,lean=0,glow=0;
+  let ax=wpnK==='yay'?-1.5+bowDraw*.6:-1.0,ext=0,twist=0,lean=0,glow=0;
   if(cur>=0){const m=MOVES[cur],w=sm(mp/m.a),k=sm((mp-m.a)/(m.b-m.a)),r=sm((mp-m.b)/(1-m.b));glow=k-r;
     if(cur===0){ax=-1.0+w*.45-k*1.05+r*.6;ext=-w*.25+k*.95-r*.7;twist=w*.35-k*.55+r*.2;}
     else if(cur===1){ax=-1.0-w*.5+r*.5;twist=w*1.15-k*2.3+r*1.15;ext=k*.3-r*.3;}
@@ -2335,9 +2448,9 @@ function frame(){
     b.squash=Math.max(0,(b.squash||0)-dt*5);b.body.scale.set(1+b.squash*.3,1-b.squash*.3,1+b.squash*.3);b.core.scale.setScalar(1+Math.sin(t*5+b.ph)*.04);
     if(b.emis===undefined)b.emis=b.core.material.emissive.getHex();b.core.material.emissive.setHex(b.flash>0?0xffffff:b.emis);
     b.hpS.scale.x=1.4*Math.max(0,b.hp/b.max);b.hpS.visible=b.hp<b.max||b.boss;
-    if(d<reach&&b.cool<=0&&hurtCool<=0){
+    if(d<reach&&b.cool<=0&&hurtCool<=0&&fly.alt<2.5){
       b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=Math.round((b.boss?14:mounted?4:7)*(b.dmg||1)*(1-.04*st.ref.a));sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
-      if(hp<=0){hp=100;mounted=false;$('mnt').textContent='Bin';pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
+      if(hp<=0){hp=100;endFly();mounted=false;$('mnt').textContent='Bin';pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
     }
   }
   $('hpb').style.width=hp+'%';
@@ -2360,13 +2473,13 @@ function frame(){
     if(d<13){lp.set(b.x,hgt(b.x,b.z)+b.h+.6,b.z);const s=scr(lp);if(s&&s[1]>100){el.style.display='block';el.style.transform=`translate(${s[0]}px,${s[1]}px) translate(-50%,-100%)`;el.style.opacity=Math.min(1,(13-d)/4);}else el.style.display='none';}
     else el.style.display='none';});
 
-  updWave(dt);updTowers(dt);updWorld(dt,rdt,t,mag);updTut(dt);musUpdate();updBuild(t);updStone(dt);refAnim(t);updMount(dt,t,parsMoving);
+  updWave(dt);updTowers(dt);updWorld(dt,rdt,t,mag);updTut(dt);musUpdate();updBuild(t);updStone(dt);refAnim(t);updMount(dt,t,parsMoving);updArrows(dt);updFly(dt);noteT=Math.max(0,noteT-dt);W.sword.position.copy(W.spear.position);W.bow.position.copy(W.spear.position).setY(W.spear.position.y-.05);
   updParts(dt);updNums(rdt);updIslands(t);
   saveT+=dt;if(saveT>5){saveT=0;save();}
   if(lowQ)renderer.render(scene,camera);else composer.render();
   requestAnimationFrame(frame);
 }
-boot();
+boot();setWeapon(WKEYS.includes(st.wpn)?st.wpn:"mizrak",true);
 loadModels().then(()=>{if(!localStorage.getItem('otherwise-hero-seen')){localStorage.setItem('otherwise-hero-seen','1');if($('dlg').style.display!=='grid')openHero();}});
 
 $('load').style.display='none';$('go').style.display='inline-block';
@@ -2385,7 +2498,7 @@ function onStart(){
   if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
-if(/[?&]test\b/.test(location.search))window.OW={openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
+if(/[?&]test\b/.test(location.search))window.OW={fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
 addEventListener('owguard-lock',()=>{save();$('dlg').style.display='none';});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);

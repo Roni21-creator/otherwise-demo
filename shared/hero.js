@@ -6,15 +6,16 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
+// Names are placeholders until Roni names them.
 export const PEOPLE=[
-  {id:'lina',tall:.955,name:'Lina',skin:'#f3cbb0',hair:'#6b3a20'},
-  {id:'aras',tall:1,name:'Aras',skin:'#d0946c',hair:'#3a2519'},
-  {id:'maya',tall:.955,name:'Maya',skin:'#8d5836',hair:'#17120f'},
-  {id:'kaan',tall:1,name:'Kaan',skin:'#683e27',hair:'#17120f'},
-  {id:'selin',tall:.955,name:'Selin',skin:'#fbe0cf',hair:'#17120f'},
-  {id:'boran',tall:1.03,name:'Boran',skin:'#e6b08c',hair:'#6b3a20'},
-  {id:'defne',tall:.955,name:'Defne',skin:'#fbe0cf',hair:'#a5562a'},
-  {id:'teo',tall:.985,name:'Teo',skin:'#f3cbb0',hair:'#d9a24e'},
+  {id:'lina',tall:.955,name:'Kadın 1',skin:'#f3cbb0',hair:'#6b3a20'},
+  {id:'aras',tall:1,name:'Erkek 1',skin:'#d0946c',hair:'#3a2519'},
+  {id:'maya',tall:.955,name:'Kadın 2',skin:'#8d5836',hair:'#17120f'},
+  {id:'kaan',tall:1,name:'Erkek 2',skin:'#683e27',hair:'#17120f'},
+  {id:'selin',tall:.955,name:'Kadın 3',skin:'#fbe0cf',hair:'#17120f'},
+  {id:'boran',tall:1.03,name:'Erkek 3',skin:'#e6b08c',hair:'#6b3a20'},
+  {id:'defne',tall:.955,name:'Kadın 4',skin:'#fbe0cf',hair:'#a5562a'},
+  {id:'teo',tall:.985,name:'Erkek 4',skin:'#f3cbb0',hair:'#d9a24e'},
   {id:'warden',tall:1,name:'Warden'}];
 export const SKINS=['#fbe0cf','#f3cbb0','#e6b08c','#d0946c','#b0754d','#8d5836','#683e27','#462a1d'];
 export const HAIRS=['#17120f','#3a2519','#6b3a20','#a5562a','#d9a24e','#efe0bd','#c9ced8','#b8324a','#7a4be0','#2fa8b8'];
