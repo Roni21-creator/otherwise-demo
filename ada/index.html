@@ -116,6 +116,20 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 #xh{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none;z-index:5}#xh i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 0 1px #0006}
 #xh i::before,#xh i::after{content:'';position:absolute;background:rgba(255,255,255,.9);left:12px;top:-8px;width:2px;height:40px}#xh i::after{left:-8px;top:12px;width:40px;height:2px}
 #xh.hit i{border-color:#5ffff0;box-shadow:0 0 10px #5ffff0}#xh.mid i{border-color:#ffcf7a}#xh b{position:absolute;left:20px;top:10px;white-space:nowrap;font:700 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
+
+/* v0.12 controls: PUBG-like fixed stick bottom-left, auto-run lock, fewer buttons */
+#joy{display:block;left:calc(env(safe-area-inset-left) + 120px);top:calc(100% - env(safe-area-inset-bottom) - 105px);opacity:.55;transition:opacity .15s}
+body.fine #joy{display:none}#joy.on{opacity:1}
+#lock{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);background:rgba(10,8,34,.55);display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:10px;font-weight:700;color:#fff;text-align:center;line-height:1.05}
+#lock i{font-style:normal;font-size:18px}#lock.show{display:flex}#lock.hot{border:2px solid var(--teal);background:rgba(20,90,90,.85);box-shadow:0 0 18px rgba(63,240,208,.6)}
+#lock.run{display:flex;border:2px solid var(--teal);background:rgba(20,90,90,.85)}
+#upg,#tilt,#call,#bbtn,#helpb,#hud .xtra{display:none!important}
+#btns{display:block;width:230px;height:210px}
+#btns .rb{position:absolute}
+#atk{right:0;bottom:0;width:88px;height:88px;font-size:15px}
+#wpn{right:100px;bottom:0}#pulse{right:92px;bottom:74px}#mnt{right:14px;bottom:102px}#fly{right:84px;bottom:146px}
+@media (max-height:500px){#btns{width:200px;height:180px}#atk{width:80px;height:80px}#wpn{right:90px}#pulse{right:82px;bottom:66px}#mnt{right:10px;bottom:92px}#fly{right:74px;bottom:128px}#joy{left:calc(env(safe-area-inset-left) + 100px);top:calc(100% - env(safe-area-inset-bottom) - 92px)}}
+#mnt small,#fly small,#wpn small{display:block;font-size:9px;opacity:.75}
 </style>
 <script src="../shared/guard.js"></script>
 <script src="../shared/intro.js"></script>
@@ -131,8 +145,8 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 <p>Yüzen adan · Elf şehri Sv 12</p>
 <ul>
 <li class="kb"><b>PC:</b> W A S D yürü, fareyle sürükle kamera, tekerlek yakınlaştır, <b>Boşluk</b> ya da sol tık saldır, <b>C</b> Pars, <b>E</b> bin, <b>Q</b> darbe, <b>F/G</b> etkileşim, <b>J</b> görevler, <b>K</b> etkinlik, <b>Esc</b> menü, <b>H</b> tüm tuşlar.</li>
-<li><b>Telefon:</b> <b>Sol</b> yarıda sürükle (ya da <b>Eğim</b>'e basıp telefonu yatır): yürü. <b>Sağ</b> yarıda sürükle: kamerayı çevir.</li>
-<li>Üstteki <b style="color:var(--amber)">Kankayı çağır</b> ile Yıldız Pars'ı çağır, <b>Bin</b> ve <b style="color:var(--red)">Saldır</b> ile 3 vuruşluk kombo yap. İşin bitince geri gönder.</li>
+<li><b>Telefon:</b> Sol alttaki kolla yürü; kolu yukarı, <b>Otomatik koş</b> kilidine kaydırıp bırakırsan kendi koşar. Ekranın geri kalanını kaydır: bakış ve karakter döner.</li>
+<li>Sağdaki <b style="color:var(--amber)">Pars</b> tuşuyla Yıldız Pars'ı çağır ve bin, <b style="color:var(--red)">Saldır</b> ile 3 vuruşluk kombo yap. İşin bitince geri gönder.</li>
 <li>Surların dışında <b>Çürüme</b> dolaşıyor. Şehrin içi güvenli.</li>
 <li>Şehirde <b>Gen Laboratuvarı</b>'na gir, tür tasarla. <b>Savaş Kapısı</b>'ndan arenaya geç ya da istilayı başlat.</li>
 <li>Başında <b style="color:var(--amber)">!</b> olan elfler görev ya da istek verir. Muhtar Aelira görev zincirini başlatır, üstteki <b>Görevler</b> tuşu listeyi açar.</li>
@@ -145,17 +159,17 @@ body.fine [data-k]::after{content:attr(data-k);display:block;font-size:9px;opaci
 </div></div>
 
 <div id="hud">
-  <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip">Gen örneği <i id="gn">0</i></span><span class="chip">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="bbtn">İnşa</button><button id="qbtn">Görevler</button><button id="menu">Menü</button><button id="helpb" class="kbb">?</button></div>
-  <div class="row"><span class="chip"><span class="lab" id="hpName">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip">Kristal <i id="cr">0</i></span><span class="chip">Biyo-alaşım <u id="al">0</u></span><span class="chip" id="clk">Gündüz</span></div>
-  <div class="row"><button class="chip" id="quest"></button><button class="chip" id="daily"></button><button class="chip" id="evchip"></button></div>
+  <div class="row"><span class="chip">Öz <b id="oz">0</b></span><span class="chip xtra">Gen örneği <i id="gn">0</i></span><span class="chip xtra">Pars <u id="plv">Sv 1</u></span><button id="call">Kankayı çağır</button><button id="bbtn">İnşa</button><button id="qbtn">Görevler</button><button id="menu">Menü</button><button id="helpb" class="kbb">?</button></div>
+  <div class="row"><span class="chip"><span class="lab" id="hpName">Warden</span><div class="bar"><span id="hpb"></span></div></span><span class="chip xtra"><span class="lab" id="slv">Biyo-mızrak Sv 1</span><div class="bar"><span id="xpb"></span></div></span><span class="chip xtra">Kristal <i id="cr">0</i></span><span class="chip xtra">Biyo-alaşım <u id="al">0</u></span><span class="chip xtra" id="clk">Gündüz</span></div>
+  <div class="row"><button class="chip" id="quest"></button><button class="chip xtra" id="daily"></button><button class="chip xtra" id="evchip"></button></div>
 </div>
 <div id="vig"></div><div id="hurt"></div><canvas id="mm" width="224" height="224"></canvas><div id="wave"></div>
 <div id="toast"></div><div id="tut"></div>
 <div id="build"><span id="bname"></span><button id="bprev">◀</button><button id="bnext">▶</button><button id="brot">Döndür</button><button id="bplace">Yerleştir</button><button id="bdel">Kaldır</button><button id="bdone">Bitti</button></div>
-<div id="joy"><div id="knob"></div></div>
+<div id="joy"><div id="knob"></div></div><div id="lock" aria-hidden="true"><i>▲</i><span>Otomatik koş</span></div>
 <div id="acts"><button id="act">…</button><button id="act2">…</button></div>
 <div id="btns">
-  <button class="rb" id="mnt" data-k="E" style="visibility:hidden">Bin</button>
+  <button class="rb" id="mnt" data-k="E">Pars<small>çağır</small></button>
   <button class="rb" id="atk" data-k="Boşluk">Saldır</button>
   <button class="rb" id="upg" data-k="U">Yükselt</button>
   <button class="rb" id="pulse" data-k="Q">Darbe</button>
@@ -1366,6 +1380,16 @@ function gainXp(x){
 // ---------- input ----------
 // the view turns the character: drag the screen to turn (about 400 px for a half turn). camTo() swings it smoothly, e.g. after mounting
 let camGoal=null;function camTo(v){camGoal=flat(v.clone());}
+// v0.12 touch controls (PUBG-style): stick zone bottom-left, the rest of the screen looks around; smoothed look; auto-run lock above the stick
+const LOCK_D=110,lookAcc={x:0,y:0};let lookT=0,autoRun=false;
+const inJoyZone=(x,y)=>x<innerWidth*.42&&y>innerHeight*.38;
+const SENS={1:.0055,2:.0078,3:.0105};const lookSens=()=>SENS[SET.sens||2];
+function setAutoRun(on){autoRun=on;const L=$('lock');
+  if(on){const r=$('joy').getBoundingClientRect();L.style.left=(r.left+r.width/2)+'px';L.style.top=(r.top+r.height/2-LOCK_D)+'px';L.classList.add('run');toast('Otomatik koşu: kola dokununca durur');}
+  else L.classList.remove('run');}
+function applyLook_(dt){ // eases the swipe in over a few frames: no jitter, still instant enough
+  const a=1-Math.exp(-28*dt),dx=lookAcc.x*a,dy=lookAcc.y*a;lookAcc.x-=dx;lookAcc.y-=dy;
+  if(dx)camF.applyAxisAngle(UP,-dx);if(dy)pitchK=Math.max(-.5,Math.min(1,pitchK-dy));}
 function camTurn(dt){if(!camGoal)return;const a=Math.atan2(camF.x*camGoal.z-camF.z*camGoal.x,camF.dot(camGoal)),s=Math.sign(a)*Math.min(Math.abs(a),7*dt);camF.applyAxisAngle(UP,-s);if(Math.abs(a)<.02||look.id!==null)camGoal=null;}
 const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0,y:0},keys={};let pitchK=0; // drag up/down tilts the camera so the sky (sun, black hole) can be seen
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(window.OWGuard&&OWGuard.locked){keys[e.code]=false;return;}
@@ -1390,15 +1414,18 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'){ // PC: drag looks around, a quick left click attacks
     if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}if(e.button===0){click.x=e.clientX;click.y=e.clientY;click.t=performance.now();click.id=e.pointerId;}
     try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}
-  if(e.clientX<innerWidth*0.5&&joy.id===null){
-    joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;
-    const j=$('joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.style.display='block';$('knob').style.transform='';
-  }else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}
+  if(inJoyZone(e.clientX,e.clientY)&&joy.id===null){ // bottom-left: movement stick (it jumps under the thumb)
+    joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;joy.hot=false;if(autoRun)setAutoRun(false);
+    const j=$('joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.classList.add('on');$('knob').style.transform='';
+    const L=$('lock');L.style.left=e.clientX+'px';L.style.top=(e.clientY-LOCK_D)+'px';L.classList.add('show');L.classList.remove('hot','run');
+  }else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;} // everywhere else: look around
   try{cv.setPointerCapture(e.pointerId);}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`;}
-  else if(e.pointerId===look.id){camF.applyAxisAngle(UP,-(e.clientX-look.x)*0.008);pitchK=Math.max(-.5,Math.min(1,pitchK-(e.clientY-look.y)*0.006));look.x=e.clientX;look.y=e.clientY;}
+  if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;
+    joy.hot=dy<-LOCK_D*.72&&Math.abs(dx)<46;$('lock').classList.toggle('hot',joy.hot); // thumb slid up onto the lock
+    const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('knob').style.transform=`translate(${dx}px,${dy}px)`;}
+  else if(e.pointerId===look.id){const k=lookSens();lookAcc.x+=(e.clientX-look.x)*k;lookAcc.y+=(e.clientY-look.y)*k*.75;look.x=e.clientX;look.y=e.clientY;lookT=performance.now();}
 });
 const tilt={on:false,b0:null,g0:0,x:0,y:0,seen:false};
 function onOri(e){if(e.beta==null)return;tilt.seen=true;if(tilt.b0===null){tilt.b0=e.beta;tilt.g0=e.gamma;}
@@ -1418,28 +1445,30 @@ async function toggleTilt(){
 }
 $('tilt').addEventListener('click',toggleTilt);
 const up=e=>{if(e.pointerType==='mouse'&&e.pointerId===click.id){click.id=null;if(e.type==='pointerup'&&Math.hypot(e.clientX-click.x,e.clientY-click.y)<7&&performance.now()-click.t<350&&!(window.OWGuard&&OWGuard.locked)&&!BLD.on){attack();tutS.atk++;}}
-  if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').style.display='none';}if(e.pointerId===look.id)look.id=null;};
+  if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;const j=$('joy');j.classList.remove('on');j.style.left=j.style.top='';$('knob').style.transform='';$('lock').classList.remove('show','hot');if(joy.hot&&e.type==='pointerup')setAutoRun(true);joy.hot=false;}if(e.pointerId===look.id)look.id=null;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 $('menu').addEventListener('click',()=>openMenu());
 
 function toggleMount(){
   if(fly.on){toast('Önce yere in (Uç düğmesi ya da T)');return;}
-  if(!summoned){toast('Önce yukarıdan kankayı çağır');return;}
-  const d=pars.position.distanceTo(warden.position);
+  if(!summoned){callPars();return;} // one button: call, then ride
+  let d=pars.position.distanceTo(warden.position);
+  if(!mounted&&d>=6){parsN.copy(pN).addScaledVector(head,-2.2).addScaledVector(new V().crossVectors(head,UP).normalize(),1.4);collide(parsN,1);parsF.copy(head);d=0;burst(new V(parsN.x,walkH(parsN.x,parsN.z)+1.5,parsN.z),'#ffcf7a',40,7);}
   const rt=new V().crossVectors(head,UP).normalize();
-  if(mounted){mounted=false;parsN.copy(pN);parsF.copy(head);moveActor(pN,rt,1.8,.6);$('mnt').textContent='Bin';toast('Pars\'tan indin');}
-  else if(d<6){mounted=true;pN.copy(parsN);head.copy(parsF);camTo(parsF);$('mnt').textContent='İn';toast('Yıldız Pars\'a bindin!');burst(pars.position.clone().add(new V(0,1.5,0)),'#ffcf7a',30,5);}
+  if(mounted){mounted=false;parsN.copy(pN);parsF.copy(head);moveActor(pN,rt,1.8,.6);mntLbl();toast('Pars\'tan indin');}
+  else if(d<6){mounted=true;pN.copy(parsN);head.copy(parsF);camTo(parsF);mntLbl();toast('Yıldız Pars\'a bindin!');burst(pars.position.clone().add(new V(0,1.5,0)),'#ffcf7a',30,5);}
   else toast('Pars\'a biraz yaklaş (geliyor…)');
 }
+function mntLbl(){$('mnt').innerHTML=!summoned?'Pars<small>çağır</small>':mounted?'İn':'Bin';}
 function callPars(){
   const b=$('call');
   if(summoned){ // send it home
-    if(mounted){mounted=false;$('mnt').textContent='Bin';}
+    if(mounted){mounted=false;mntLbl();}
     burst(pars.position.clone().add(new V(0,1.5,0)),'#c9a2ff',40,7);summoned=false;pars.visible=false;
-    b.textContent='Kankayı çağır';b.classList.remove('on');$('mnt').style.visibility='hidden';toast('Yıldız Pars yuvasına döndü');return;}
+    b.textContent='Kankayı çağır';b.classList.remove('on');mntLbl();toast('Yıldız Pars yuvasına döndü');return;}
   const back=new V().copy(head).negate();parsN.copy(pN).addScaledVector(back,16);collide(parsN,1);parsF.copy(head);
-  summoned=true;pars.visible=true;b.textContent='Kankayı gönder';b.classList.add('on');$('mnt').style.visibility='visible';
+  summoned=true;pars.visible=true;b.textContent='Kankayı gönder';b.classList.add('on');mntLbl();
   burst(pars.position.copy(new V(parsN.x,walkH(parsN.x,parsN.z)+1.5,parsN.z)),'#ffcf7a',50,8);toast('Yıldız Pars geliyor!');
 }
 $('call').addEventListener('click',callPars);$('helpb').addEventListener('click',openHelp);
@@ -1464,7 +1493,7 @@ function startMove(i){
   cur=i;moveT=0;moveHit=false;queued=false;trail.pts.length=0;
   let best=null,bd=mounted?9:7.5;
   for(const b of blights){if(b.dead)continue;const d=b.g.position.distanceTo(warden.position);if(d<bd){bd=d;best=b;}}
-  if(best){const to=flat(best.g.position.clone().sub(warden.position));if(to.dot(camF)>.2)camTo(to);}
+  if(best){const to=flat(best.g.position.clone().sub(warden.position));if(mounted){if(to.dot(head)>.2)head.copy(to);}else if(to.dot(camF)>.2)camTo(to);}
 }
 function hurtBlight(b,dmg,crit,from,push){
   if(b.stone&&b.fall>0)return;
@@ -2172,7 +2201,7 @@ const TUT=[
  {t:'Yürü',d:TOUCH?'Ekranın sol yarısında parmağını sürükle.':'W A S D (ya da ok tuşları) ile yürü.',ok:s=>s.walk>6},
  {t:'Kamerayı çevir',d:TOUCH?'Ekranın sağ yarısında parmağını sağa sola sürükle.':'Fareyle sürükle. Tekerlekle yakınlaş ya da uzaklaş.',ok:s=>s.look>1.2},
  {t:'Saldır',d:TOUCH?'Kırmızı Saldır tuşuna art arda 3 kez bas: 3 vuruşluk kombo.':'Boşluk tuşuna ya da sol tıka art arda 3 kez bas: 3 vuruşluk kombo.',ok:s=>s.atk>=3},
- {t:'Kankanı çağır',d:TOUCH?'Üstteki Kankayı çağır tuşuna bas. Yıldız Pars koşarak gelir.':'C tuşuna bas (ya da üstteki Kankayı çağır). Yıldız Pars koşarak gelir.',ok:()=>summoned},
+ {t:'Kankanı çağır',d:TOUCH?'Sağdaki Pars tuşuna bas. Yıldız Pars koşarak gelir; bir daha basınca binersin.':'C tuşuna bas (ya da üstteki Kankayı çağır). Yıldız Pars koşarak gelir.',ok:()=>summoned},
  {t:'Pars\'a bin',d:TOUCH?'Pars yanına gelince Bin tuşuna bas.':'Pars yanına gelince E tuşuna bas.',ok:()=>mounted},
  {t:'Görevlerine bak',d:TOUCH?'Üstteki Görevler tuşuna bas. Hikâye, günlük, haftalık görevler ve aylık etkinlik oradadır.':'J tuşuna bas (ya da Görevler). Hikâye, günlük, haftalık görevler ve aylık etkinlik oradadır.',ok:s=>s.quests}];
 const tutS={walk:0,look:0,atk:0,quests:false,lp:new V(),lf:new V(),t:0,init:false};
@@ -2192,7 +2221,7 @@ function updTut(dt){
 // ---------- controls help (keyboard + touch) ----------
 function openHelp(){
   dlg('Kontroller',TOUCH?'Dokunmatik ekran':'Klavye ve fare',`<table style="width:100%;font-size:14px;border-collapse:collapse;text-align:left">
-   ${[['Yürü','W A S D / oklar','Sol yarıda sürükle'],['Dön ve bak (karakter de döner)','Fareyle sürükle','Sağ yarıda sürükle'],['Geri yürü / yan adım','S / A D','Kolu geri ya da yana çek'],['Nişan al (yay)','Nişangâhı hedefe getir','Nişangâhı hedefe getir'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (mızrak, kılıç, yay)','X','Silah'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Kankayı çağır'],['Bin / in','E','Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
+   ${[['Yürü','W A S D / oklar','Sol alttaki kol'],['Otomatik koş','—','Kolu yukarıdaki kilide kaydır, bırak'],['Dön ve bak (karakter de döner)','Fareyle sürükle','Ekranın geri kalanını kaydır'],['Binekte serbest bakış','Fareyle sürükle','Kaydır; Pars kolun yönüne döner'],['Geri yürü / yan adım','S / A D','Kolu geri ya da yana çek'],['Nişan al (yay)','Nişangâhı hedefe getir','Nişangâhı hedefe getir'],['Yakınlaş','Fare tekerleği','—'],['Saldır (kombo)','Boşluk / sol tık','Saldır'],['Darbe','Q','Darbe'],['Silah değiştir (mızrak, kılıç, yay)','X','Silah'],['Uç / in (kanatlı Pars)','T','Uç'],['Yüksel / alçal','R / V','▲ ▼'],['Kankayı çağır / gönder','C','Pars / Menü'],['Bin / in','E','Pars → Bin'],['Etkileşim','F ve G','Ortadaki tuşlar'],['Görevler','J ya da Tab','Görevler'],['Aylık etkinlik','K','Etkinlik şeridi'],['Yükselt','U','Menü ▸ Yükselt'],['Menü / pencereyi kapat','Esc','Menü / ✕'],['İnşa (ada düzenleyici)','B, sonra Z/X seç, R döndür, Enter koy, Delete kaldır','Menü ▸ İnşa'],['Bu yardım','H','Menü ▸ Kontroller']].map(r=>`<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:5px">${r[0]}</td><td style="padding:5px"><b>${r[1]}</b></td><td style="padding:5px;opacity:.8">${r[2]}</td></tr>`).join('')}</table>
    <button class="sb" data-a="ok">Tamam</button>`,()=>$('dlg').style.display='none');}
 let zoomK=1;
 // graphics quality
@@ -2201,7 +2230,10 @@ function setQuality(q){SET.q=q;saveSet();lowQ=q==='low';const pr=lowQ?1:Math.min
 // settings / menu
 function openMenu(){
   const capes=Object.keys(CAPES).filter(k=>k==='mor'||ACH.some(a=>a.cape===k&&st.ach.includes(a.id)));
-  dlg('Menü','Ayarlar',`<button class="sb" data-a="music">Müzik: ${SET.music===false?'Kapalı':'Açık'}</button><button class="sb" data-a="mute">Efekt sesleri: ${SET.mute?'Kapalı':'Açık'}</button>
+  dlg('Menü','Ayarlar',`<p class="say" style="font-size:13px">Öz <b>${wallet.oz}</b> · Gen örneği <b>${wallet.samples}</b> · Kristal <b>${st.cry}</b> · Biyo-alaşım <b>${st.alloy}</b> · Pars Sv ${st.plv} · Biyo-mızrak Sv ${st.slv} · ${$('clk').textContent}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="sb" style="width:auto;padding:0 14px" data-a="upg">Yükselt</button><button class="sb" style="width:auto;padding:0 14px" data-a="bld">İnşa</button>${summoned?'<button class="sb" style="width:auto;padding:0 14px" data-a="send">Pars\'ı yuvasına gönder</button>':''}</div>
+    <h3 style="margin:12px 0 4px">Kontrol</h3><button class="sb" data-a="sens">Kamera hassasiyeti: ${['','Düşük','Orta','Yüksek'][SET.sens||2]}</button>${TOUCH?`<button class="sb" data-a="tilt">Eğimle yürü: ${tilt.on?'Açık':'Kapalı'}</button>`:''}
+    <h3 style="margin:12px 0 4px">Ses ve görüntü</h3><button class="sb" data-a="music">Müzik: ${SET.music===false?'Kapalı':'Açık'}</button><button class="sb" data-a="mute">Efekt sesleri: ${SET.mute?'Kapalı':'Açık'}</button>
     <button class="sb" data-a="q">Grafik: ${lowQ?'Düşük (akıcı)':'Yüksek (parlak)'}</button>
     <h3 style="margin:12px 0 4px">Pelerin rengi</h3><div style="display:flex;gap:6px;flex-wrap:wrap">${capes.map(k=>`<button class="sb" style="width:auto;padding:0 12px;border-color:${CAPES[k][1]}${st.cape===k?';background:'+CAPES[k][1]+'55':''}" data-a="c:${k}">${CAPES[k][0]}</button>`).join('')}</div>
     ${st.owned.length?'<h3 style="margin:12px 0 4px">Etkinlik gardırobu</h3><div style="display:flex;gap:6px;flex-wrap:wrap">'+st.owned.filter(cosDef).map(k=>{const d=cosDef(k),v=k.split(':')[1],on=(d.type==='cape'?st.cape:d.type==='armor'?st.armor:d.type==='pars'?st.parsSkin:st.trail)===v;return `<button class="sb" style="width:auto;padding:0 12px;border-color:${d.col}${on?';background:'+d.col+'44':''}" data-a="w:${k}">${d.name}</button>`;}).join('')+'</div>':''}
@@ -2210,7 +2242,12 @@ function openMenu(){
     <h3 style="margin:12px 0 4px">Oyun</h3><button class="sb" data-a="hero">Karakter seç (8 karakter + Warden)</button><button class="sb" data-a="help">Kontroller${TOUCH?'':' (H)'}</button><button class="sb" data-a="tut">Eğitimi yeniden oyna</button><button class="sb" data-a="intro">Girişi izle (Lumora'nın parçalanışı)</button>
     <button class="sb" data-a="bak">Kayıt yedeği (dışa ve içe aktar)</button><button class="sb" data-a="par">Ebeveyn ayarı (günlük süre sınırı)</button>
     <button class="sb" data-a="home">Kaydet ve ana menüye dön</button>`,a=>{
-      if(a==='hero'){openHero();return;}if(a==='help'){openHelp();return;}if(a==='tut'){$('dlg').style.display='none';tutStart();return;}if(a==='intro'){$('dlg').style.display='none';OWIntro.play();return;}
+      if(a==='hero'){openHero();return;}
+      if(a==='upg'){$('dlg').style.display='none';renderPanel();$('panel').style.display='grid';return;}
+      if(a==='bld'){$('dlg').style.display='none';buildMode(true);return;}
+      if(a==='send'){$('dlg').style.display='none';if(fly.on){toast('Önce yere in');return;}callPars();return;}
+      if(a==='tilt'){toggleTilt().then(()=>openMenu());return;}
+      if(a==='sens'){SET.sens=((SET.sens||2)%3)+1;saveSet();}if(a==='help'){openHelp();return;}if(a==='tut'){$('dlg').style.display='none';tutStart();return;}if(a==='intro'){$('dlg').style.display='none';OWIntro.play();return;}
       if(a==='bak'){$('dlg').style.display='none';window.OWGuard&&OWGuard.openBackup(save);return;}if(a==='par'){$('dlg').style.display='none';window.OWGuard&&OWGuard.openSettings();return;}
       if(a==='music'){SET.music=SET.music===false;saveSet();initAudio();}
       if(a==='mute'){SET.mute=!SET.mute;saveSet();if(!SET.mute){initAudio();sfx('ui');}}
@@ -2299,13 +2336,19 @@ function frame(){
   if(tilt.on&&joy.id===null){ix=tilt.x;iy=-tilt.y;}
   if(keys.KeyW||keys.ArrowUp)iy=1;if(keys.KeyS||keys.ArrowDown)iy=-1;
   if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;
-  camTurn(dt);flat(camF);right.crossVectors(camF,UP).normalize();
-  head.lerp(camF,1-Math.exp(-(mounted?8:14)*dt));flat(head); // the character always faces where the view looks, so you see its back
+  if(autoRun){if(joy.id!==null||iy<-.3||BLD.on)setAutoRun(false);else{iy=1;ix=0;}}
+  applyLook_(rdt);camTurn(dt);flat(camF);right.crossVectors(camF,UP).normalize();
   mv.copy(camF).multiplyScalar(iy).addScaledVector(right,ix);
-  const mag=Math.min(1,mv.length());
+  let mag=Math.min(1,mv.length());
+  if(!mounted){head.lerp(camF,1-Math.exp(-14*dt));flat(head);} // on foot the character always faces the view, so you see its back
+  else{ // riding: the view is free; the Pars turns toward where the stick points, at its own turning speed
+    if(mag>.08){const want=tmp.copy(mv).normalize(),a=Math.atan2(head.x*want.z-head.z*want.x,head.dot(want)),rate=fly.on?1.9:2.7,s=Math.sign(a)*Math.min(Math.abs(a),rate*dt);
+      head.applyAxisAngle(UP,-s);flat(head);if(Math.abs(a)>2.2)mag*=.35;} // turning around on the spot: slow down first
+    if(mag>.08&&look.id===null&&performance.now()-lookT>1300&&!camGoal){const a=Math.atan2(camF.x*head.z-camF.z*head.x,camF.dot(head)),s=Math.sign(a)*Math.min(Math.abs(a),1.5*dt*mag);camF.applyAxisAngle(UP,-s);} // the camera slowly comes back behind the Pars
+  }
   if(mag>0.08){
-    mv.normalize();
-    const bk=iy<-.2&&Math.abs(iy)>=Math.abs(ix)*.6,sd=!bk&&Math.abs(ix)>Math.abs(iy);
+    if(mounted)mv.copy(head);else mv.normalize();
+    const bk=!mounted&&iy<-.2&&Math.abs(iy)>=Math.abs(ix)*.6,sd=!mounted&&!bk&&Math.abs(ix)>Math.abs(iy);
     const speed=(mounted?parsSpeed()*.85:5.6)*mag*(bk?(mounted?.45:.6):sd?.85:1); // walking backwards and sidestepping are slower
     if(fly.on&&fly.alt>4.5){pN.addScaledVector(mv,speed*1.15*dt);const r=Math.hypot(pN.x,pN.z);if(r>RI-3)pN.multiplyScalar((RI-3)/r);}
     else moveActor(pN,mv,speed*dt,mounted?1:.6);if(mounted)ev('ride',speed*dt);
@@ -2365,10 +2408,11 @@ function frame(){
   W.tglow.material.opacity=.6+glow*.4;W.tglow.scale.setScalar((1+Math.min(1.5,st.slv*.04))*(1+glow*.6));
 
   // camera
-  const wy=warden.position.y,back=(mounted?6+Math.min(1,fly.alt/6)*1.5:4.3)*zoomK,upOff=(mounted?3.2:2.2)*zoomK,side=mounted?.35+Math.min(1,fly.alt/6)*1.1:.55;
+  const wy=warden.position.y,back=(mounted?6.6+Math.min(1,fly.alt/6)*1.5:4.3)*zoomK,upOff=(mounted?3.2:2.2)*zoomK,side=mounted?.35+Math.min(1,fly.alt/6)*1.1:.55;
   camTgt.set(pN.x,wy+upOff*(1-pitchK*.75)+fly.alt*.12,pN.z).addScaledVector(camF,-back*(1-pitchK*.2)).addScaledVector(tmp.set(-camF.z,0,camF.x),side);
   if(first){camPos.copy(camTgt);first=false;}
   camPos.lerp(camTgt,1-Math.exp(-6*dt));
+  {const fv=(innerWidth>innerHeight?60:68)+(mounted?6:0)+(fly.on?4:0);if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*(1-Math.exp(-3*rdt));camera.updateProjectionMatrix();}}
   camera.position.copy(camPos);camAvoid(wy+(mounted?2.2:1.35));
   if(shake>.01){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;camera.position.z+=(Math.random()-.5)*shake;shake*=Math.exp(-9*rdt);}
   camera.lookAt(tmp.set(pN.x,wy+(mounted?2.1:1.35)+pitchK*4-fly.alt*.4,pN.z).addScaledVector(camF,2.2).addScaledVector(right.set(-camF.z,0,camF.x),side*.8));
@@ -2462,7 +2506,7 @@ function frame(){
     b.hpS.scale.x=1.4*Math.max(0,b.hp/b.max);b.hpS.visible=b.hp<b.max||b.boss;
     if(d<reach&&b.cool<=0&&hurtCool<=0&&fly.alt<2.5){
       b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=Math.round((b.boss?14:mounted?4:7)*(b.dmg||1)*(1-.04*st.ref.a));sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
-      if(hp<=0){hp=100;endFly();mounted=false;$('mnt').textContent='Bin';pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
+      if(hp<=0){hp=100;endFly();mounted=false;mntLbl();pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
     }
   }
   $('hpb').style.width=hp+'%';
@@ -2510,7 +2554,7 @@ function onStart(){
   if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
-if(/[?&]test\b/.test(location.search))window.OW={fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
+if(/[?&]test\b/.test(location.search))window.OW={autoRun:()=>autoRun,isMounted:()=>mounted,parsF:()=>parsF,fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
 addEventListener('owguard-lock',()=>{save();$('dlg').style.display='none';});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);

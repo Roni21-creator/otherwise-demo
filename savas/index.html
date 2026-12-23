@@ -42,6 +42,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #xh{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;display:none;z-index:5}#xh i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border:2px solid rgba(255,255,255,.8);border-radius:50%;box-shadow:0 0 0 1px #0006}
 #xh i::before,#xh i::after{content:'';position:absolute;background:rgba(255,255,255,.9);left:12px;top:-8px;width:2px;height:40px}#xh i::after{left:-8px;top:12px;width:40px;height:2px}
 #xh.hit i{border-color:#5ffff0;box-shadow:0 0 10px #5ffff0}#xh.mid i{border-color:#ffcf7a}#xh b{position:absolute;left:20px;top:10px;white-space:nowrap;font:700 12px system-ui;color:#fff;text-shadow:0 1px 3px #000}
+#joy{display:block;left:calc(env(safe-area-inset-left) + 60px);top:calc(100% - env(safe-area-inset-bottom) - 165px);opacity:.55}#joy.on{opacity:1}
+@media (pointer:fine){#joy{display:none}#joy.on{display:block}}
+#lock{position:fixed;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;border:2px dashed rgba(255,255,255,.45);background:rgba(10,8,34,.55);display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:10px;font-weight:700;color:#fff;text-align:center;line-height:1.05;z-index:3}
+#lock i{font-style:normal;font-size:18px}#lock.show,#lock.run{display:flex}#lock.hot,#lock.run{border:2px solid var(--teal);background:rgba(20,90,90,.85)}
 </style>
 <script src="../shared/guard.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
@@ -53,7 +57,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="bc"><span id="b0">A</span><span id="b1">B</span><span id="b2">C</span></div>
 <div id="hpw"><span id="hpn">Muhafız</span><div class="bar"><i id="hpb"></i></div></div>
 <div id="xh"><i></i><b></b></div><div id="btns"><button class="rb" id="wpn">Mızrak<br><small>X</small></button><button class="rb" id="pul">Darbe<br><small>Q</small></button><button class="rb" id="atk"><span id="atl">Saldır</span><br><small class="kb2">Boşluk</small></button></div>
-<div id="joy"><i></i></div><div id="msg"></div><div id="dn"></div>
+<div id="joy"><i></i></div><div id="lock"><i>▲</i><span>Otomatik koş</span></div><div id="msg"></div><div id="dn"></div>
 <div class="card" id="start"><div>
 <h1>Savaş Alanı: Kırık Kıyı</h1>
 <p>Lumora'nın kırık bir parçası, iki adanın yörüngesi arasında süzülüyor. Burası kimsenin adası değil: Muhafızlar burada dostça yarışır.</p>
@@ -172,14 +176,16 @@ mkUnit(1,true,'Kara Yıldız Komutanı');['Gölge Okçu','Gölge Mızrakçı','G
 units.filter(u=>u.team===1).forEach(u=>{u.dmg*=1+Math.min(.4,slv/160);u.max=Math.round(u.max*(1+Math.min(.5,slv/120)));u.hp=u.max;}); // the rival team scales with you
 
 // ---------- input ----------
-const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0},keys={};let yaw=0,pitch=0,click=null; // dragging turns the view and your fighter with it, so you always see its back
+const joy={id:null,x0:0,y0:0,x:0,y:0},look={id:null,x:0},keys={};let yaw=0,pitch=0,click=null,autoRun=false;const lookAcc={x:0,y:0},SENS={1:.0055,2:.0078,3:.0105};let SETS={};try{SETS=JSON.parse(localStorage.getItem('otherwise-settings')||'{}');}catch(_){} // dragging turns the view and your fighter with it, so you always see its back
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}click={x:e.clientX,y:e.clientY,t:performance.now()};return;}
-  if(e.clientX<innerWidth*.45&&joy.id===null){joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;const j=$('joy');j.style.display='block';j.style.left=(e.clientX-60)+'px';j.style.top=(e.clientY-60)+'px';}
+  if(e.clientX<innerWidth*.42&&e.clientY>innerHeight*.38&&joy.id===null){joy.id=e.pointerId;joy.x0=e.clientX;joy.y0=e.clientY;joy.x=joy.y=0;joy.hot=false;autoRun=false;const j=$('joy');j.classList.add('on');j.style.left=(e.clientX-60)+'px';j.style.top=(e.clientY-60)+'px';
+    const L=$('lock');L.className='show';L.style.left=e.clientX+'px';L.style.top=(e.clientY-110)+'px';}
   else if(look.id===null){look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;}});
-cv.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('joy').firstElementChild.style.transform=`translate(${dx}px,${dy}px)`;}
-  else if(e.pointerId===look.id){yaw-=(e.clientX-look.x)*.008;pitch=Math.max(-.4,Math.min(.6,pitch-(e.clientY-look.y)*.005));look.x=e.clientX;look.y=e.clientY;}});
-const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;$('joy').style.display='none';}if(e.pointerId===look.id)look.id=null;
+cv.addEventListener('pointermove',e=>{if(e.pointerId===joy.id){let dx=e.clientX-joy.x0,dy=e.clientY-joy.y0;joy.hot=dy<-80&&Math.abs(dx)<46;$('lock').classList.toggle('hot',joy.hot);const l=Math.hypot(dx,dy),m=50;if(l>m){dx*=m/l;dy*=m/l;}joy.x=dx/m;joy.y=dy/m;$('joy').firstElementChild.style.transform=`translate(${dx}px,${dy}px)`;}
+  else if(e.pointerId===look.id){const k=SENS[SETS.sens||2];lookAcc.x+=(e.clientX-look.x)*k;lookAcc.y+=(e.clientY-look.y)*k*.65;look.x=e.clientX;look.y=e.clientY;}});
+const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;const j=$('joy');j.classList.remove('on');j.style.left=j.style.top='';j.firstElementChild.style.transform='';const L=$('lock');L.className='';
+    if(joy.hot&&e.type==='pointerup'){autoRun=true;const r=j.getBoundingClientRect();L.className='run';L.style.left=(r.left+60)+'px';L.style.top=(r.top+60-110)+'px';}joy.hot=false;}if(e.pointerId===look.id)look.id=null;
   if(e.pointerType==='mouse'&&click&&performance.now()-click.t<250&&Math.hypot(e.clientX-click.x,e.clientY-click.y)<6)attack();click=null;};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack();}if(e.code==='KeyQ')pulse();if(e.code==='KeyX'&&!e.repeat)setWpn(WK[(WK.indexOf(wpn)+1)%3]);});
@@ -273,6 +279,8 @@ function stepUnit(u,dt,t){
   u.cool=Math.max(0,u.cool-dt);u.swing=Math.max(0,u.swing-dt*3);let mv=new V(),speed=0;
   if(u===me){
     let ix=joy.x,iy=-joy.y;if(keys.KeyW||keys.ArrowUp)iy=1;if(keys.KeyS||keys.ArrowDown)iy=-1;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;
+    if(autoRun){if(iy<-.3){autoRun=false;$('lock').className='';}else{iy=1;ix=0;}} // auto-run lock: runs until the stick is touched
+    {const a=1-Math.exp(-28*Math.max(dt,.004)),dx=lookAcc.x*a,dy=lookAcc.y*a;lookAcc.x-=dx;lookAcc.y-=dy;yaw-=dx;pitch=Math.max(-.4,Math.min(.6,pitch-dy));} // smoothed swipe look
     const f=new V(-Math.sin(yaw),0,-Math.cos(yaw)),r=new V().crossVectors(f,UP);mv.addScaledVector(f,iy).addScaledVector(r,ix);const m=Math.min(1,mv.length());
     u.f.lerp(f,1-Math.exp(-14*dt)).normalize();u.bk=false;
     if(m>.05){mv.normalize();const bk=iy<-.2&&Math.abs(iy)>=Math.abs(ix)*.6,sd=!bk&&Math.abs(ix)>Math.abs(iy);u.bk=bk;u.mv=mv.clone();speed=u.spd*m*(bk?.6:sd?.85:1);} // back = walk backwards, sideways = sidestep
@@ -330,7 +338,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/
   camera.lookAt(me.p.clone().add(new V(0,1.8+pitch*4,0)).addScaledVector(f,2.5).addScaledVector(new V(-f.z,0,f.x),.5));
   poseMe(dt,t);updXh();renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-if(/[?&]test\b/.test(location.search))window.BF={setWpn,attack,shoot,arrows,bowFall,units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepArrows(.05);stepBeacons(.05,i*.05);}}};
+if(/[?&]test\b/.test(location.search))window.BF={autoRun:()=>autoRun,yaw:()=>yaw,setWpn,attack,shoot,arrows,bowFall,units,BEA,me,score,start:()=>$('go').click(),setYaw:v=>yaw=v,fin:()=>{timeLeft=0;},step:n=>{for(let i=0;i<n&&playing;i++){units.forEach(u=>stepUnit(u,.05,i*.05));stepArrows(.05);stepBeacons(.05,i*.05);}}};
 </script>
 </body>
 </html>
