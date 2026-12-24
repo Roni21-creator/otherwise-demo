@@ -1571,15 +1571,17 @@ function hurtBlight(b,dmg,crit,from,push){
   }
 }
 // boss slam: a red ring on the ground fills up, then everyone still inside is hit. Walking out, or flying, avoids it
-const slamRing=new THREE.RingGeometry(.93,1,48),slamDisc=new THREE.CircleGeometry(1,48);
-function removeSlam(b){if(!b.sl)return;scene.remove(b.sl.g);b.sl.g.children.forEach(m=>m.material.dispose());b.sl=null;}
+const slamRing=new THREE.RingGeometry(.93,1,48,1),slamDisc=new THREE.RingGeometry(.01,1,48,5);
+// lay a flat unit shape on the hills: every vertex takes the ground height under it
+function drape(m,src,x,z,r){const a=src.attributes.position,o=m.geometry.attributes.position;for(let i=0;i<a.count;i++){const dx=a.getX(i)*r,dz=a.getY(i)*r;o.setXYZ(i,x+dx,walkH(x+dx,z+dz)+.12,z+dz);}o.needsUpdate=true;}
+function removeSlam(b){if(!b.sl)return;scene.remove(b.sl.g);b.sl.g.children.forEach(m=>{m.material.dispose();m.geometry.dispose();});b.sl=null;}
 function updSlam(b,dt,d,rage){const S=BAL.boss.slam;
   if(!b.sl){b.slT=(b.slT??S.every*.5)-dt;if(b.slT>0||d>S.r||fly.alt>2.5)return false;
-    const g=new THREE.Group(),mk=(geo,o)=>{const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#ff1a10',transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false,depthTest:false}));m.rotation.x=-Math.PI/2;g.add(m);return m;};
-    b.sl={g,t:0,fill:mk(slamDisc,.38),x:b.p.x,z:b.p.z};mk(slamRing,.95).scale.setScalar(S.r);g.position.set(b.p.x,walkH(b.p.x,b.p.z)+.2,b.p.z);scene.add(g);sfx('growl');}
-  b.sl.t+=dt;b.sl.fill.scale.setScalar(Math.max(.01,S.r*Math.min(1,b.sl.t/S.wind)));
+    const g=new THREE.Group(),mk=(geo,o)=>{const m=new THREE.Mesh(geo.clone(),new THREE.MeshBasicMaterial({color:'#ff1a10',transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.frustumCulled=false;g.add(m);return m;};
+    b.sl={g,t:0,fill:mk(slamDisc,.38),x:b.p.x,z:b.p.z};drape(mk(slamRing,.95),slamRing,b.p.x,b.p.z,S.r);scene.add(g);sfx('growl');}
+  b.sl.t+=dt;drape(b.sl.fill,slamDisc,b.sl.x,b.sl.z,Math.max(.01,S.r*Math.min(1,b.sl.t/S.wind)));
   if(b.sl.t<S.wind)return true;
-  const at=b.sl.g.position.clone(),hit=Math.hypot(pN.x-b.sl.x,pN.z-b.sl.z)<S.r&&fly.alt<2.5;removeSlam(b);b.slT=rage?S.rageEvery:S.every;b.cool=1;
+  const at=new V(b.sl.x,walkH(b.sl.x,b.sl.z),b.sl.z),hit=Math.hypot(pN.x-b.sl.x,pN.z-b.sl.z)<S.r&&fly.alt<2.5;removeSlam(b);b.slT=rage?S.rageEvery:S.every;b.cool=1;
   burst(at.add(new V(0,.6,0)),'#ff5a2a',70,14);shake=Math.max(shake,.9);sfx('slam');
   if(hit){hp-=BAL.hitDmg(S.dmg*(rage?BAL.boss.rageDmg:1),SET.dif,st.ref.a);hurtCool=.4;sfx('hurt');wardenDown();}
   return false;}
