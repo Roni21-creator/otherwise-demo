@@ -9,6 +9,12 @@ Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldı
 - `.github/workflows/apps.yml` her değişiklikte ikisini de derler ve **taslak** (herkese açık olmayan) bir GitHub sürümüne ekler. Boyutlar: APK yaklaşık 1 MB, Windows .exe yaklaşık 3,8 MB.
 - Test sürümleri depodaki `android/app/debug.keystore` ile imzalanır (standart "android" şifresi, gizli değil). Google Play için ayrı bir yayın anahtarı gerekir.
 
+## v0.14: Efsun ve denge dosyası
+
+- **Efsun:** Lumora Taşları'ndan çıkan Efsun Tozu ile silaha ve zırha ek güç eklenir. Yuvalar +3, +5, +7 ve +9'da açılır. Her denemede üç güç çıkar; oyuncu birini seçer ya da eskisini korur. Şanslar ekranda yazar, toplam güçlerin üst sınırı vardır, Savaş Alanı'nda sayılmaz.
+- **Denge dosyası:** ocak, taş, silah, yay ve Efsun sayıları `shared/balance.js` içinde. Test: `node --test tests/balance.test.cjs`.
+- **Yıldız Geçişi önizlemesi:** ücretli yolda yalnızca görünüm var, malzeme yok.
+
 ## v0.6: eğitim, müzik, kayıt yedeği, ebeveyn ayarı, PC kontrolleri
 
 - **Eğitim:** ilk kez oynayana 6 kısa adım (yürü, kamera, kombo, Pars'ı çağır, bin, görevler). Geçilebilir, Menü'den yeniden oynanır. Eski kayıtlarda çıkmaz.
@@ -23,7 +29,7 @@ Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldı
 - **Haftanın Devi:** Yüzbaşı Kaelen'den haftada bir çağrılan dev Çürüme.
 - **Aylık görevler:** her ay 5 büyük görev (200 arındırma, 5 istila, 60 etkinlik eşyası, ay canavarı ×3, 15 günlük görev).
 - **Aylık etkinlik, takvim ayı boyunca sürer:** 12 ayın her biri için ayrı etkinlik (Ocak Yıldız Yağmuru … Aralık Ayaz Işıkları). Gezgin Ozan Mirel kuzey meydanında etkinlik çadırını kurar, 3 bölümlük hikâyeyi anlatır. Adada ayın etkinlik eşyası (günde 20'ye kadar EP verir), 200 EP'de ayın canavarı (günde bir kez) açılır.
-- **İki ayrı ödül yolu, 10 kademe:** *Ücretsiz yol* (Öz, kristal, alaşım, gen örneği + etkinlik pelerini, mızrak izi, zırh rengi) ve *Yıldız Geçişi (ücretli)* (Pars kaplaması, Yıldız zırhı, Yıldız pelerini, mızrak izi, efsane Pars kaplaması ve hediye kutuları). Ücretli yol bu demoda **satın alınamaz**: her ürün 15 saniye denenebilir. Ay biterken alınmamış ücretsiz ödüller kendiliğinden hesaba eklenir, geri sayım baskısı yok (GDD §3.6, §10).
+- **İki ayrı ödül yolu, 10 kademe:** *Ücretsiz yol* (Öz, kristal, alaşım, gen örneği + etkinlik pelerini, mızrak izi, zırh rengi) ve *Yıldız Geçişi (ücretli)* (Pars kaplaması, Yıldız zırhı, Yıldız pelerini, mızrak izi ve efsane Pars kaplaması; yalnızca görünüm, malzeme yok). Ücretli yol bu demoda **satın alınamaz**: her ürün 15 saniye denenebilir. Ay biterken alınmamış ücretsiz ödüller kendiliğinden hesaba eklenir, geri sayım baskısı yok (GDD §3.6, §10).
 - **Fantastik canavarlar:** Çürüme artık 4 biçimde (diken tohum, hızlı Çürüme kurdu, yavaş taş golem, boynuzlu Çürüme Devi). Ay canavarları: buz/yosun/kum/sis titanı, gök yılanı, anka, fırtına ejderi. Yenilen canavar ölmez, arınıp göğe döner.
 - **Yeni yaratıklar:** Kristal Geyik, Gök Vatozu, Yosun Kaplumbağası, Işık Tilkisi.
 - **Dünya:** adanın kenarından boşluğa dökülen 3 şelale, taş kemerler, kaya kuleleri, eski Muhafız kalıntıları, 6 okunabilir Muhafız Taşı (adanın eski hikâyesi), çimen ve eğrelti örtüsü.

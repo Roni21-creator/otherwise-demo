@@ -147,6 +147,7 @@ body.building #wbar{display:none}
 .inv .sb{width:auto;padding:0 10px;min-height:32px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22);opacity:.8}.inv .sb.on{opacity:1}.inv .sb.on{border-color:var(--teal);background:rgba(20,80,86,.8)}
 </style>
 <script src="../shared/guard.js"></script>
+<script src="../shared/balance.js"></script>
 <script src="../shared/intro.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
 </head>
@@ -226,6 +227,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {PEOPLE,SKINS,HAIRS,SLOTS,SEASON,heroLoad,heroSave,portrait,softEnv,prep,rig,glb,makeHero,walkPose,ridePose,spearArm} from '../shared/hero.js';
+const BAL=window.OWBal; // all balance numbers live in shared/balance.js
 {
 const $=i=>document.getElementById(i);
 const RI=60, WALL=19, MAXLV=100;
@@ -1156,7 +1158,7 @@ function glbPose(dt,t,mag,pm,ax,ext){gTime.value=t;
 
 // ---------- Lumora Stones: crystal shards of the broken planet fall from the sky; breaking one frees Blight waves, then pays out ----------
 let stone=null,stoneT=/[?&]olay\b/.test(location.search)?4:40;
-const STONE_DAY=6; // rewarded stones per day; after that a stone still gives a little Öz (no pressure, nothing lost)
+const STONE_DAY=BAL.stone.daily; // rewarded stones per day; after that a stone still gives a little Öz (no pressure, nothing lost)
 const stoneMat=M('#7ff0ff',{emissive:'#3ad0ff',emissiveIntensity:.9,metalness:.2,roughness:.15,flatShading:true,transparent:true,opacity:.92});
 const stoneMat2=M('#c9a2ff',{emissive:'#7a3aff',emissiveIntensity:.8,roughness:.2,flatShading:true});
 function stoneSpot(){let best=randWild();for(let k=0;k<40;k++){const p=randWild(),d=p.distanceTo(pN);if(d>12&&d<34){best=p;break;}}return best;}
@@ -1172,8 +1174,8 @@ function spawnStone(){
   const orb=[];for(let k=0;k<4;k++){const o=new THREE.Mesh(new THREE.OctahedronGeometry(.18,0),B('#ffd27a'));body.add(o);orb.push(o);}
   const trail=new THREE.Sprite(addGlow('#9ff7ff',.9));trail.scale.set(3,22,1);g.add(trail);
   const hpS=hpBar(g,5.6);scene.add(g);
-  const p=stoneSpot(),max=Math.round(700+st.slv*14);
-  const b={stone:true,g,body,core,hpS,ring,glow,orb,trail,p,f:new V(0,0,1),hp:max,max,cool:0,flash:0,ph:0,dead:0,boss:false,wave:true,fall:2.4,th:[.75,.5,.25],kids:[]};
+  const p=stoneSpot(),max=Math.round(BAL.stone.hp+st.slv*BAL.stone.hpPerLevel);
+  const b={stone:true,g,body,core,hpS,ring,glow,orb,trail,p,f:new V(0,0,1),hp:max,max,cool:0,flash:0,ph:0,dead:0,boss:false,wave:true,fall:2.4,th:BAL.stone.cracks.slice(),kids:[]};
   orient(g,p,b.f,walkH(p.x,p.z));g.position.y+=120;blights.push(b);stone=b;
   toast('Gökyüzünden bir Lumora Taşı düşüyor! Haritadaki turkuaz elmasa koş.',3200);sfx('horn');
 }
@@ -1184,14 +1186,14 @@ function stoneKids(b,n){ // a burst of Blight bursts out of the cracking stone
   shake=Math.max(shake,.35);sfx('pulse');
 }
 function stoneHit(b){ // called from hurtBlight on every hit
-  while(b.th.length&&b.hp/b.max<b.th[0]){b.th.shift();stoneKids(b,3);toast('Taş çatladı, içinden Çürüme fırladı!',1600);}
+  while(b.th.length&&b.hp/b.max<b.th[0]){b.th.shift();stoneKids(b,BAL.stone.kids);toast('Taş çatladı, içinden Çürüme fırladı!',1600);}
 }
 function breakStone(b){
   b.dead=999;b.g.visible=false;stone=null;stoneT=150+Math.random()*60;
   const c=new V(b.p.x,walkH(b.p.x,b.p.z)+2.4,b.p.z);burst(c,'#5ffff0',140,16);burst(c,'#c9a2ff',90,12);burst(c,'#ffd27a',60,10);shake=.8;hitStop=.12;
   const k=today();if(!st.sd||st.sd.day!==k)st.sd={day:k,n:0};st.sd.n++;
-  const full=st.sd.n<=STONE_DAY,r=full?{oz:120,cry:2,alloy:2}:{oz:40};give(r);gainXp(full?220:20);
-  sfx('chest');toast('Lumora Taşı kırıldı! +'+costTxt(r)+(full?' · bugün '+st.sd.n+'/'+STONE_DAY:' · bugünkü büyük ödüller bitti, yarın yine'),3200);
+  const full=st.sd.n<=STONE_DAY,r=full?BAL.stone.full:BAL.stone.small;give(r);if(full)st.dust+=BAL.stone.dust;gainXp(full?BAL.stone.xp:BAL.stone.xpSmall);
+  sfx('chest');toast('Lumora Taşı kırıldı! +'+costTxt(r)+(full?' + '+BAL.stone.dust+' Efsun Tozu · bugün '+st.sd.n+'/'+STONE_DAY:' · bugünkü büyük ödüller bitti, yarın yine'),3200);
   ev('stone');if(mounted)ev('mstone');updHud();save();
   setTimeout(()=>{scene.remove(b.g);const i=blights.indexOf(b);if(i>=0)blights.splice(i,1);},100);
 }
@@ -1214,10 +1216,9 @@ function updStone(dt){
 }
 
 // ---------- refining +1 to +9 at Ocakçı Thalor's forge: the item glows brighter; a failed try costs only (half the) materials, never the item ----------
-const REF_CH=[100,100,100,90,80,70,60,50,40];
-const refCost=n=>({oz:60+n*45,cry:[1,1,2,2,3,3,4,5,6][n],alloy:[1,2,2,3,3,4,5,6,7][n]});
+const refCost=BAL.forgeCost;
 const REF_NAME={s:'Silah çekirdeği',a:'Muhafız zırhı'};
-const refChance=k=>Math.min(100,REF_CH[st.ref[k]]+st.rpity[k]*10);
+const refChance=k=>BAL.forgeChance(st.ref[k],st.rpity[k]);
 function refLook(){
   const s=st.ref.s,a=st.ref.a;
   const sc=s>=9?'#ffffff':s>=7?'#ffcf7a':s>=4?'#a0fff0':'#5ffff0';
@@ -1233,17 +1234,44 @@ function openGate(){let B=null;try{B=JSON.parse(localStorage.getItem('otherwise-
     <button class="sb" data-a="w" ${wave?'disabled':''}>${wave?'İstila sürüyor':'Adada Çürüme istilasını başlat'}</button>`,a=>{
     if(a==='b'){go('../savas/');return;}if(a==='a'){go('../lab/?v=arena');return;}if(!wave){$('dlg').style.display='none';startWave();}});}
 function openForge(line){
-  const row=k=>{const n=st.ref[k];if(n>=9)return `<p class="say"><b>${REF_NAME[k]} +9</b> · en üst seviye, tam parlaklık!</p>`;
+  const row=k=>{const n=st.ref[k];if(n>=BAL.forge.max)return `<p class="say"><b>${REF_NAME[k]} +${n}</b> · en üst seviye, tam parlaklık!</p>`;
     const c=refCost(n);return `<button class="sb" data-a="r${k}" ${has(c)?'':'disabled'}>${REF_NAME[k]} +${n} → +${n+1} · başarı %${refChance(k)} · ${costTxt(c)}</button>`;};
-  dlg('Ocakçı Thalor','Işık Ocağı · +1\'den +9\'a',`<p class="say">${line||'Lumora Taşları\'ndan çıkan kristalle eşyanı ışıkla doldururum. Tutmazsa eşyan asla kırılmaz, yalnızca malzemenin yarısı gider ve bir dahaki şansın artar.'}</p>
-    <p class="say">Biyo-mızrak <b>+${st.ref.s}</b> (hasar +%${st.ref.s*6}) · Zırh <b>+${st.ref.a}</b> (alınan hasar -%${st.ref.a*4})</p>${row('s')}${row('a')}<button class="sb" data-a="back">Geri</button>`,x=>{
-    if(x==='back'){openNpc('ocakci');return;}const k=x.slice(1),n=st.ref[k];if(n>=9)return;const c=refCost(n);if(!has(c))return;
+  dlg('Ocakçı Thalor','Işık Ocağı · +1\'den +9\'a',`<p class="say">${line||'Lumora Taşları\'ndan çıkan kristalle eşyanı ışıkla doldururum. Tutmazsa eşyan asla kırılmaz, seviyesi de düşmez: malzemenin yarısı gider, bir dahaki şansın artar.'}</p>
+    <p class="say">Silah <b>+${st.ref.s}</b> (hasar +%${Math.round(st.ref.s*BAL.warden.perPlus*100)}) · Zırh <b>+${st.ref.a}</b> (alınan hasar -%${Math.round(st.ref.a*BAL.warden.armourPerPlus*100)})</p>${row('s')}${row('a')}<button class="sb" data-a="ef">Efsun: eşyana ek güç kat (${st.dust} Efsun Tozu)</button><button class="sb" data-a="back">Geri</button>`,x=>{
+    if(x==='back'){openNpc('ocakci');return;}if(x==='ef'){openEfsun();return;}const k=x.slice(1),n=st.ref[k];if(n>=BAL.forge.max)return;const c=refCost(n);if(!has(c))return;
     pay(c);const ok=Math.random()*100<refChance(k);const at=k==='s'?W.tip.getWorldPosition(new V()):warden.position.clone().add(new V(0,1.6,0));
     if(ok){st.ref[k]++;st.rpity[k]=0;refLook();sfx(st.ref[k]>=7?'ach':'up');burst(at,st.ref[k]>=7?'#ffcf7a':'#5ffff0',70,9);shake=.3;
-      toast(REF_NAME[k]+' +'+st.ref[k]+'!'+(st.ref[k]===4?' Daha parlak bir ışık!':st.ref[k]===7?' Altın ışık uyandı!':st.ref[k]===9?' Tam güç: göz kamaştırıyor!':''),2600);ev('refine');if(st.ref[k]===9)ev('refmax');}
-    else{st.rpity[k]++;const back={alloy:Math.floor(c.alloy/2),cry:Math.floor(c.cry/2)};give(back);sfx('hurt');burst(at,'#8a7aa0',30,5);
+      toast(REF_NAME[k]+' +'+st.ref[k]+'!'+(st.ref[k]===4?' Daha parlak bir ışık!':st.ref[k]===7?' Altın ışık uyandı!':st.ref[k]===9?' Tam güç: göz kamaştırıyor!':'')+(BAL.efsun.slots.includes(st.ref[k])?' Yeni Efsun yuvası açıldı!':''),2600);ev('refine');if(st.ref[k]===BAL.forge.max)ev('refmax');}
+    else{st.rpity[k]++;give(BAL.forgeRefund(c));sfx('hurt');burst(at,'#8a7aa0',30,5);
       toast('Bu sefer tutmadı. Eşyan sağlam! Malzemenin yarısı geri döndü, şansın şimdi %'+refChance(k),3000);}
     updHud();save();openForge(ok?'Işık tuttu! Gör nasıl parlıyor.':'Ocak bazen naz yapar. Bir daha deneyelim mi?');});
+}
+// ---------- Efsun: dust from Lumora Stones fills the slots that the forge opens. Every try shows three bonuses; the player takes one or keeps the old one ----------
+const EFQ=['#c8d2e6','#5ffff0','#c9a2ff','#ffcf7a'];
+const efTot=()=>BAL.efsunTotals(st.ef,st.ref);
+const maxHp=()=>BAL.warden.hp+efTot().yasam;
+const efV=(k,v)=>{const d=BAL.efsun.stats[k];return d.n+' +'+(d.u==='%'?'%':'')+v;};
+const efTxt=e=>`<b style="color:${EFQ[e.q]}">${efV(e.k,BAL.efsunValue(e))}</b> <small>(${BAL.efsun.quality[e.q].n})</small>`;
+const efSum=()=>{const t=efTot(),l=Object.keys(t).filter(k=>t[k]).map(k=>efV(k,t[k])+(t[k]>=BAL.efsun.stats[k].cap?' (üst sınır)':''));return l.length?l.join(' · '):'henüz yok';};
+let leechLeft=BAL.efsun.leechPerSec;
+function leech(dmg){const p=efTot().can;if(!p||hp<=0)return;const h=Math.min(leechLeft,maxHp()-hp,dmg*p/100);if(h>0){leechLeft-=h;hp+=h;}}
+function openEfsun(line){
+  const F=BAL.efsun,C=F.cost,can=st.dust>=C.dust&&wallet.oz>=C.oz;
+  if(st.eoff){const {k,i,o}=st.eoff,old=st.ef[k][i]; // an open offer is saved, so closing the game never loses it
+    dlg('Efsun seç',REF_NAME[k]+' · '+(i+1)+'. yuva',`<p class="say">Birini seç.${old?' İstersen eskisini koru.':''}</p>${old?`<p class="say">Şu an: ${efTxt(old)}</p>`:''}
+      ${o.map((e,j)=>`<button class="sb" data-a="o${j}" style="border-color:${EFQ[e.q]}">${efTxt(e)}</button>`).join('')}${old?'<button class="sb" data-a="keep">Eskisini koru</button>':''}`,a=>{
+      if(a!=='keep'){const e=o[+a.slice(1)];if(!e)return;st.ef[k][i]=e;sfx(e.q>=2?'ach':'up');burst(warden.position.clone().add(new V(0,1.6,0)),EFQ[e.q],80,9);}
+      st.eoff=null;hp=Math.min(hp,maxHp());updHud();save();openEfsun(a==='keep'?'Eski efsunun yerinde duruyor.':'Efsun yuvaya oturdu!');});return;}
+  const rows=k=>`<h3 style="margin:10px 0 4px">${REF_NAME[k]} +${st.ref[k]}</h3>`+F.slots.map((s,i)=>{const e=st.ef[k][i];
+    return st.ref[k]<s?`<p class="note" style="font-size:12px;opacity:.7;margin:4px 0">${i+1}. yuva +${s}${['\'te','\'te','\'de','\'da'][i]} açılır</p>`:
+      `<button class="sb" data-a="${k}${i}" ${can?'':'disabled'}>${i+1}. yuva: ${e?efTxt(e)+' · yenile':'boş · efsunla'}</button>`;}).join('');
+  dlg('Efsun','Ocakçı Thalor · ek güçler',`<p class="say">${line||'Efsun Tozu eşyana yeni bir güç katar. Üç güç çıkar, birini sen seçersin.'}</p>
+    <p class="say">Efsun Tozu <b>${st.dust}</b> · Öz <b>${wallet.oz}</b> · Bir deneme: <b>${C.dust} Efsun Tozu + ${C.oz} Öz</b></p>${rows('s')}${rows('a')}
+    <p class="say" style="margin-top:10px">Toplam: ${efSum()}</p>
+    <p class="note" style="font-size:12px;opacity:.8">Şanslar: ${F.quality.map(q=>q.n+' %'+q.p).join(' · ')}. Toz, günün ilk ${BAL.stone.daily} Lumora Taşı'ndan çıkar (taş başına ${BAL.stone.dust}). Efsun Savaş Alanı'nda sayılmaz.</p>
+    <button class="sb" data-a="back">Geri</button>`,a=>{
+    if(a==='back'){openForge();return;}const k=a[0],i=+a.slice(1);if(st.eoff||st.dust<C.dust||wallet.oz<C.oz||BAL.efsunOpen(st.ref[k])<=i)return;
+    st.dust-=C.dust;wallet.oz-=C.oz;st.eoff={k,i,o:BAL.efsunRoll(Math.random)};sfx('chest');updHud();save();openEfsun();});
 }
 
 // ---------- mount ascension: the Star Panther grows through four stages, each unlocked by a riding trial ----------
@@ -1337,7 +1365,7 @@ const WKEY='otherwise-wallet',IKEY='otherwise-island';
 const wallet={oz:1850,samples:16};
 try{const w=JSON.parse(localStorage.getItem(WKEY)||'null');if(w&&typeof w.oz==='number')Object.assign(wallet,{oz:w.oz|0,samples:w.samples|0});}catch(e){}
 const BLV0={hall:12,lab:10,hatch:11,market:9,mine:8,tree:12,wall:9,portal:7};
-const st={got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0,wk:null,mq:null,evt:null,owned:[],armor:'std',parsSkin:'std',trail:'std',tabs:[],tut:0,deco:[],bfSeen:0,ref:{s:0,a:0},rpity:{s:0,a:0},mst:0,mtr:null,sd:null};
+const st={dust:0,ef:{s:[null,null,null,null],a:[null,null,null,null]},eoff:null,got:[true,true,true],slv:32,sxp:0,plv:35,pos:null,waves:0,cry:6,alloy:4,blv:{...BLV0},qi:0,qp:0,rep:0,happy:72,day:'',days:0,mineAt:0,feedAt:0,treeAt:0,fishAt:0,clock:0,stats:{},ach:[],dq:null,chSeen:-1,arenaSeen:-1,cape:'mor',festAt:0,wk:null,mq:null,evt:null,owned:[],armor:'std',parsSkin:'std',trail:'std',tabs:[],tut:0,deco:[],bfSeen:0,ref:{s:0,a:0},rpity:{s:0,a:0},mst:0,mtr:null,sd:null};
 const SET={mute:false,music:true,q:'auto'};try{Object.assign(SET,JSON.parse(localStorage.getItem('otherwise-settings')||'{}'));}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('otherwise-settings',JSON.stringify(SET));}catch(e){}};
 let hp=100,mounted=false,hurtCool=0,summoned=false;pars.visible=false;
@@ -1346,7 +1374,7 @@ const parsN=new V(),parsF=new V(0,0,-1);
 const xpNeed=l=>Math.round(12*Math.pow(l,1.75));
 const parsCost=l=>({oz:20+l*8,samples:l%5===4?Math.min(6,1+Math.floor(l/10)):0});
 let buffT=0;
-const spearDmg=()=>(10+st.slv*1.8)*(buffT>0?1.2:1)*(1+.06*st.ref.s);
+const spearDmg=()=>BAL.weaponBase(st.slv,st.ref.s)*(buffT>0?BAL.warden.buff:1)*(1+efTot().guc/100);
 const parsDmg=()=>(12+st.plv*2.4)*(1+.12*(st.mst||0));
 const parsSpeed=()=>12+Math.min(8,st.plv*.15)+1.2*(st.mst||0);
 function boot(){
@@ -1362,7 +1390,9 @@ function boot(){
   parsN.copy(pN).add(new V(1.8,0,1.5));
   try{const s=JSON.parse(localStorage.getItem(IKEY)||'null')||{};const c9=v=>Math.max(0,Math.min(9,v|0));
     if(s.ref)st.ref={s:c9(s.ref.s),a:c9(s.ref.a)};if(s.rpity)st.rpity={s:Math.min(6,s.rpity.s|0),a:Math.min(6,s.rpity.a|0)};
-    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;if(typeof s.wpn==='string')st.wpn=s.wpn;if(Array.isArray(s.slots))st.slots=s.slots;if(typeof s.flyTry==='string')st.flyTry=s.flyTry;}catch(e){}
+    st.mst=Math.max(0,Math.min(3,s.mst|0));st.mtr=s.mtr&&typeof s.mtr.p==='number'?{p:s.mtr.p}:null;if(s.sd&&typeof s.sd.n==='number')st.sd=s.sd;st.bfSeen=s.bfSeen|0;if(typeof s.wpn==='string')st.wpn=s.wpn;if(Array.isArray(s.slots))st.slots=s.slots;if(typeof s.flyTry==='string')st.flyTry=s.flyTry;
+    st.dust=Math.max(0,s.dust|0);for(const k of ['s','a'])st.ef[k]=BAL.efsun.slots.map((_,i)=>BAL.efsunClean(s.ef&&Array.isArray(s.ef[k])?s.ef[k][i]:null));
+    const O=s.eoff;if(O&&(O.k==='s'||O.k==='a')&&Number.isInteger(O.i)&&O.i>=0&&O.i<BAL.efsunOpen(st.ref[O.k])&&Array.isArray(O.o)){const o=O.o.map(BAL.efsunClean).filter(Boolean).slice(0,BAL.efsun.offers);if(o.length)st.eoff={k:O.k,i:O.i,o};}hp=maxHp();}catch(e){}
   blights.forEach(respawnBlight);rebuildDeco();applyMount();refLook();collectCamBlock();
   pets.forEach((p,i)=>p.p.set(10+(i-1)*2.5,0,12));
   buildings.forEach((b,i)=>{lbls[i].innerHTML=`${b.name} <b>Sv ${b.lv}</b>`;});
@@ -1370,13 +1400,13 @@ function boot(){
 }
 function save(){
   if(window.OWGuard&&OWGuard.importing)return;
-  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slots','slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen','wpn','flyTry'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
+  try{localStorage.setItem(WKEY,JSON.stringify(wallet));const o={pos:pN.toArray()};for(const k of ['slots','slv','sxp','plv','waves','cry','alloy','blv','qi','qp','rep','happy','day','days','mineAt','feedAt','treeAt','fishAt','clock','stats','ach','dq','chSeen','arenaSeen','cape','festAt','wk','mq','evt','owned','armor','parsSkin','trail','tabs','tut','deco','ref','rpity','mst','mtr','sd','bfSeen','wpn','flyTry','dust','ef','eoff'])o[k]=st[k];localStorage.setItem(IKEY,JSON.stringify(o));}catch(e){}
 }
 function updHud(){
   $('oz').textContent=wallet.oz;$('gn').textContent=wallet.samples;$('plv').textContent='Sv '+st.plv;
   $('slv').textContent='Biyo-mızrak Sv '+st.slv+(st.ref.s?' +'+st.ref.s:'');
   $('xpb').style.width=(st.slv>=MAXLV?100:100*st.sxp/xpNeed(st.slv))+'%';
-  $('hpb').style.width=hp+'%';$('cr').textContent=st.cry;$('al').textContent=st.alloy;
+  $('hpb').style.width=100*hp/maxHp()+'%';$('cr').textContent=st.cry;$('al').textContent=st.alloy;
   const tier=Math.min(8,Math.floor(st.plv/5));P.crys.forEach((c,i)=>c.visible=i<tier);
   W.tglow.scale.setScalar(1+Math.min(1.5,st.slv*.04));
 }
@@ -1493,15 +1523,7 @@ $('bprev').addEventListener('click',()=>{BLD.i=(BLD.i+DKEYS.length-1)%DKEYS.leng
 $('brot').addEventListener('click',()=>{BLD.rot+=Math.PI/4;});$('bplace').addEventListener('click',doPlace);$('bdel').addEventListener('click',doRemove);
 if(matchMedia('(pointer:fine)').matches)document.body.classList.add('fine');
 // ---------- combat: 3-hit combo ----------
-const SPEAR_M=[
-  {name:'Dürtme',dur:.40,a:.30,b:.50,reach:[3.8,5.4],arc:.55,mul:1,  push:[1.2,2.2]},
-  {name:'Savuruş',dur:.48,a:.35,b:.58,reach:[3.5,4.9],arc:-.3,mul:1.25,push:[1.6,2.8]},
-  {name:'Çarpma',dur:.70,a:.45,b:.62,reach:[3.9,5.8],arc:-2,mul:1.9,push:[2.6,4]}];
-// sword: about 7% more damage per second than the spear, but 1.2 m less reach; the third cut hits all around
-const SWORD_M=[
-  {name:'Kesik',dur:.30,a:.28,b:.52,reach:[2.6,4.0],arc:.3,mul:.85,push:[.8,1.5]},
-  {name:'Ters Kesik',dur:.32,a:.28,b:.55,reach:[2.6,4.0],arc:.2,mul:.95,push:[.9,1.6]},
-  {name:'Dönen Kesik',dur:.55,a:.40,b:.65,reach:[3.0,4.4],arc:-1.01,mul:1.5,push:[1.8,3]}];
+const SPEAR_M=BAL.moves.mizrak,SWORD_M=BAL.moves.kilic;
 let MOVES=SPEAR_M;
 let cur=-1,last=-1,moveT=0,moveHit=false,queued=false,comboWin=0,hitStop=0,shake=0,comboCount=0;
 function attack(){if(wpnK==='yay'||fly.on){shoot();return;}if(cur>=0){if(moveT>MOVES[cur].dur*.3)queued=true;return;}startMove(comboWin>0?(last+1)%3:0);}
@@ -1536,9 +1558,9 @@ function doHit(){
     if(b.dead)continue;
     const to=b.g.position.clone().sub(warden.position);to.y=0;const d=to.length()-(b.boss?1.5:b.stone?1.3:0);
     if(d<reach&&to.normalize().dot(head)>mv.arc){
-      const crit=Math.random()<.15;
-      const dmg=Math.round((spearDmg()+(mounted?parsDmg()*(cur===2?1:.4):0))*mv.mul*(crit?1.8:1));
-      hurtBlight(b,dmg,crit,warden.position,mv.push[mounted?1:0]);hits++;
+      const crit=Math.random()<BAL.crit.melee+efTot().kritik/100;
+      const dmg=Math.round((spearDmg()+(mounted?parsDmg()*(cur===2?1:.4):0))*mv.mul*(crit?BAL.warden.critMul:1));
+      leech(Math.min(dmg,b.hp));hurtBlight(b,dmg,crit,warden.position,mv.push[mounted?1:0]);hits++;
     }
   }
   if(cur===2){shock.t=0;shock.p.copy(pN);burst(warden.position.clone().addScaledVector(head,2),'#ffcf7a',26,7);}
@@ -1561,8 +1583,8 @@ let wpnK=st.slots.includes(st.wpn)?st.wpn:st.slots[0];
 // One arrow = 0.7 x spear base, one shot per 0.6 s, so the bow's damage per second is about 45% of the spear's at close range
 // and drops further away: you trade damage for safety. From the air arrows do 20% less, and the wings tire.
 const xh=document.getElementById('xh'),xhT=xh.querySelector('b');
-const BOW={speed:42,grav:12,max:40,cd:.6,mul:.7,full:12,half:30,airMul:.8,crit:.12};
-function bowFall(d){if(d<=BOW.full)return 1;if(d<=BOW.half)return 1-.5*(d-BOW.full)/(BOW.half-BOW.full);return Math.max(.35,.5-.15*(d-BOW.half)/(BOW.max-BOW.half));}
+const BOW=BAL.bow;
+const bowFall=BAL.bowFall;
 { // sword and bow meshes: they ride on the same hand as the spear
   const gold=M('#ffcf7a',{metalness:.9,roughness:.22,emissive:'#7a4a00',emissiveIntensity:.5}),dark=M('#22263e',{metalness:.4,roughness:.5});
   const blade=M('#dfe8ff',{metalness:.9,roughness:.15,emissive:'#2a5a70',emissiveIntensity:.6});
@@ -1597,9 +1619,10 @@ function openBag(){
   const worn=G.cur&&G.cur.look?SLOTS.filter(([sl])=>G.cur.look.worn[sl]).map(([,l])=>l).join(', ')||'sadece spor alt katman':'Muhafız zırhı';
   dlg('Çanta','Silahlar, zırh, kıyafet, malzemeler',`<h3 style="margin:4px 0">Silahlar</h3>${WKEYS.map(wrow).join('')}
     <p class="note" style="font-size:12px;opacity:.8">Işık Ocağı'ndaki <b>+${n}</b> silah çekirdeğine işler: üç silah da aynı gücü paylaşır, hangisini taşırsan taşı emeğin kaybolmaz.</p>
-    <h3 style="margin:10px 0 4px">Zırh</h3><p class="say">Muhafız zırhı <b>+${st.ref.a}</b> · alınan hasar -%${st.ref.a*4}</p>
+    <h3 style="margin:10px 0 4px">Zırh</h3><p class="say">Muhafız zırhı <b>+${st.ref.a}</b> · alınan hasar -%${Math.round(st.ref.a*BAL.warden.armourPerPlus*100)}</p>
+    <h3 style="margin:10px 0 4px">Efsun</h3><p class="say">${efSum()}</p>
     <h3 style="margin:10px 0 4px">Kıyafet</h3><p class="say">${SEASON}: ${worn}</p><button class="sb" data-a="hero">Karakter ve kıyafet</button>
-    <h3 style="margin:10px 0 4px">Malzemeler</h3><p class="say">Öz <b>${wallet.oz}</b> · Gen örneği <b>${wallet.samples}</b> · Kristal <b>${st.cry}</b> · Biyo-alaşım <b>${st.alloy}</b></p>
+    <h3 style="margin:10px 0 4px">Malzemeler</h3><p class="say">Öz <b>${wallet.oz}</b> · Gen örneği <b>${wallet.samples}</b> · Kristal <b>${st.cry}</b> · Biyo-alaşım <b>${st.alloy}</b> · Efsun Tozu <b>${st.dust}</b></p>
     <button class="sb" data-a="ok">Kapat</button>`,a=>{
       if(a==='ok'){$('dlg').style.display='none';return;}if(a==='hero'){openHero();return;}
       const m=/^s(\d):(\w+)$/.exec(a);if(m){const i=+m[1],k=m[2],o=st.slots.indexOf(k);if(o===i)return;if(o>=0)st.slots[o]=st.slots[i];st.slots[i]=k;
@@ -1621,7 +1644,7 @@ function aimRay(from){ray.setFromCamera(rC,camera);const o=ray.ray.origin,d=ray.
   for(let t=1;t<90;t+=1){aimP.copy(o).addScaledVector(d,t);if(aimP.y<walkH(aimP.x,aimP.z)||aimP.distanceTo(from)>BOW.max)break;}
   return {b:null,p:aimP.clone(),d:aimP.distanceTo(from)};}
 function shoot(){
-  if(bowCd>0)return;bowCd=BOW.cd;bowDraw=.25;
+  if(bowCd>0)return;bowCd=BOW.cd/(1+efTot().hiz/100);bowDraw=.25;
   const from=bowFrom(),A=arrows[arI++%arrows.length],R=aimRay(from),b=R.b;let aim=R.p;
   if(b&&b._v)for(let k=0;k<2;k++){const tf=aim.distanceTo(from)/BOW.speed;aim=b.g.position.clone().addScaledVector(b._v,tf+.05).add(new V(0,b.boss?2.4:b.stone?2.2:1,0));} // lead a moving target
   const dx=Math.hypot(aim.x-from.x,aim.z-from.z),dy=aim.y-from.y,v=BOW.speed,g=BOW.grav;
@@ -1642,9 +1665,9 @@ function updArrows(dt){bowCd=Math.max(0,bowCd-dt);bowDraw=Math.max(0,bowDraw-dt)
       // segment-sphere test so fast arrows never pass through
       const ab=new V().subVectors(p,A.prev),ac=new V().subVectors(c,A.prev),t=Math.max(0,Math.min(1,ac.dot(ab)/Math.max(1e-6,ab.lengthSq())));
       if(ac.sub(ab.multiplyScalar(t)).length()<r){hit=b;break;}}
-    if(hit){const crit=Math.random()<(A.air?.06:BOW.crit),f=bowFall(trav)*(A.air?BOW.airMul:1);
-      const dmg=Math.max(1,Math.round((spearDmg()*BOW.mul+(mounted?parsDmg()*.15:0))*f*(crit?1.8:1)));
-      hurtBlight(hit,dmg,crit,A.o,.35);if(f<.75)dmgNote(hit,Math.round(trav));A.on=false;A.g.visible=false;gainXp(1);continue;}
+    if(hit){const crit=Math.random()<(A.air?BAL.crit.air:BAL.crit.bow)+efTot().kritik/100,f=bowFall(trav)*(A.air?BOW.airMul:1);
+      const dmg=Math.max(1,Math.round((spearDmg()*BOW.mul+(mounted?parsDmg()*.15:0))*f*(crit?BAL.warden.critMul:1)));
+      leech(Math.min(dmg,hit.hp));hurtBlight(hit,dmg,crit,A.o,.35);if(f<.75)dmgNote(hit,Math.round(trav));A.on=false;A.g.visible=false;gainXp(1);continue;}
     if(A.life<=0||trav>BOW.max||p.y<walkH(p.x,p.z)-.2){A.on=false;A.g.visible=false;if(p.y<walkH(p.x,p.z))burst(p,'#5ffff0',6,2);}}}
 let noteT=0;function dmgNote(b,d){if(noteT>0)return;noteT=2.5;toast('Uzak atış: '+d+' m, hasar azaldı. 12 m içinde tam vurur.',1800);}
 // flying: a winged Star Panther (Yıldız stage) can take to the sky. Before that a 60 s trial flight once a day
@@ -1948,9 +1971,10 @@ const MONTHLY=[
  {t:'60 etkinlik eşyası topla',ev:'evitem',n:60,r:{alloy:6}},{t:'Ayın canavarını 3 kez yen',ev:'evboss',n:3,r:{oz:600,cry:5}},
  {t:'15 günlük görev bitir',ev:'dtask',n:15,r:{samples:8}}];
 // event points (EP) fill a 10-tier track. Free rewards for everyone; the "Star Pass" row is the paid part, shown as a preview only.
+// real money buys looks only (GDD D29): never put materials in PAID_R. {} = nothing on that tier
 const TIERS=10,EPT=100,CH_EP=[0,300,700],BOSS_EP=200,ITEM_DAY=20;
 const FREE_R=[{oz:150},{samples:3},{cry:3},{alloy:3},{cos:'cape:ev'},{oz:300},{cry:4},{cos:'iz:ev'},{alloy:5},{cos:'armor:ev'}];
-const PAID_R=[{oz:300,samples:2},{cos:'pars:p'},{cry:5},{cos:'armor:p'},{alloy:6},{cos:'cape:p'},{oz:600},{cos:'iz:p'},{samples:8,cry:5},{cos:'pars:x'}];
+const PAID_R=[{},{cos:'pars:p'},{},{cos:'armor:p'},{},{cos:'cape:p'},{},{cos:'iz:p'},{},{cos:'pars:x'}];
 const COS_T={cape:'pelerini',armor:'zırh rengi',pars:'Pars kaplaması',iz:'mızrak izi'};
 // cosmetic key = type:variant+month, e.g. cape:ev11 (free cape of the December event) or pars:x11 (legendary paid Pars skin)
 function cosDef(key){const m=/^(cape|armor|pars|iz):(ev|p|x)(\d{1,2})$/.exec(key||'');if(!m||!EVENTS[+m[3]])return null;const e=EVENTS[+m[3]],ty=m[1],v=m[2];
@@ -2039,6 +2063,7 @@ function openEvent(){
     const btn=paid?(k?`<button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="try:${k}">Dene</button>`:''):
       got?(k&&own?`<button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="wear:${k}">Giy</button>`:'<b style="color:#3ff0d0">✓</b>'):
       `<button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="claim:${t}" ${reached?'':'disabled'}>Al</button>${k?` <button class="sb" style="width:auto;padding:0 10px;min-height:30px" data-a="try:${k}">Dene</button>`:''}`;
+    if(paid&&!r.cos)return '<td style="padding:4px 6px;opacity:.4">·</td>';
     return `<td style="padding:4px 6px;opacity:${reached||paid?1:.6}">${paid?'🔒 ':''}${r.cos?'<b style="color:'+cosDef(k).col+'">◆</b> ':''}${rwTxt(r,mi)}<br>${btn}</td>`;};
   const rows=[...Array(TIERS)].map((_,j)=>{const t=j+1;return `<tr style="border-top:1px solid rgba(255,255,255,.1)"><td style="padding:4px;font-weight:800;color:${t<=tier?EVT.ic:'#889'}">${t}<br><small>${t*EPT}</small></td>${cell(FREE_R[j],t,false)}${cell(PAID_R[j],t,true)}</tr>`;}).join('');
   const mt=MONTHLY.map((D,i)=>{const ok=st.mq.p[i]>=D.n;return `<div class="q${ok?' done':''}"><b>${ok?'✓':'▸'}</b><span>${D.t} · ${Math.floor(st.mq.p[i])}/${D.n} <small>(+${costTxt(D.r)}, +40 EP)</small></span></div>`;}).join('');
@@ -2047,7 +2072,7 @@ function openEvent(){
     `<p class="say">${EVT.tx[0].slice(0,140)}…</p><p class="say"><b>${E.ep} EP</b> · Kademe ${tier}/${TIERS} · Hikâye ${ch}/3 · ${bossTxt}</p>${bar}
     <p class="note" style="font-size:12px;opacity:.8;margin:0 0 6px">EP: günlük görev +10, günlük sandık +20, haftalık görev +25, aylık görev +40, ${EVT.it} +5 (günde ${ITEM_DAY}), ${EVT.bn} +100.</p>
     <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left"><tr><th></th><th style="padding:4px 6px;color:#3ff0d0">Ücretsiz yol</th><th style="padding:4px 6px;color:#ffcf7a">Yıldız Geçişi (ücretli)</th></tr>${rows}</table>
-    <p class="note" style="font-size:12px;opacity:.8">Yıldız Geçişi ücretli bölümdür: <b>bu demoda satın alma yok</b>, ürünleri yalnızca 15 saniye deneyebilirsin. Ücretsiz yoldaki ödüller herkese açık. Ay biterken alınmamış ücretsiz ödüller kendiliğinden hesabına eklenir.</p>
+    <p class="note" style="font-size:12px;opacity:.8">Yıldız Geçişi ücretli bölümdür ve yalnızca görünüm içerir, güç ya da malzeme vermez: <b>bu demoda satın alma yok</b>, ürünleri yalnızca 15 saniye deneyebilirsin. Ücretsiz yoldaki ödüller herkese açık. Ay biterken alınmamış ücretsiz ödüller kendiliğinden hesabına eklenir.</p>
     <h3 style="margin:12px 0 4px">Aylık görevler</h3>${mt}`,a=>{
       if(a.startsWith('claim:')){const t=+a.slice(6),r=FREE_R[t-1];if(t>evTier()||E.f.includes(t))return;E.f.push(t);
         if(r.cos){const k=rwKey(r,mi);if(!st.owned.includes(k))st.owned.push(k);wear(k);toast('Yeni görünüm: '+cosDef(k).name+' (giyildi, Menü\'den değiştir)',3200);}else{give(r);toast('Etkinlik ödülü: +'+costTxt(r));}
@@ -2084,7 +2109,7 @@ function openNpc(id){
     dlg(R.name,'Pazar · takas',`<p class="say">${line}</p>${st.happy>=80?'<p class="say">Şehir mutlu, kristal indirimli!</p>':''}`+T.map(x=>`<button class="sb" data-a="${x.a}" ${has(x.c)?'':'disabled'}>${x.l}</button>`).join(''),a=>{
       const x=T.find(y=>y.a===a);if(!has(x.c))return;pay(x.c);give(x.g);toast('Takas: +'+costTxt(x.g));ev('trade');updHud();save();openNpc('tuccar');});
   }else if(id==='ocakci'){const left=cdLeft(st.mineAt),y=1+Math.floor(st.blv.mine/5);
-    dlg(R.name,'Kristal Ocağı Sv '+st.blv.mine,`<p class="say">${line}</p><button class="sb" data-a="m" ${left?'disabled':''}>${left?'Damar dinleniyor: '+left+' sn':'Kristal çıkar (+'+y+')'}</button><button class="sb" data-a="f">Işık Ocağı: silah ve zırhı güçlendir (+${st.ref.s} / +${st.ref.a})</button>`,a=>{if(a==='f'){openForge();return;}
+    dlg(R.name,'Kristal Ocağı Sv '+st.blv.mine,`<p class="say">${line}</p><button class="sb" data-a="m" ${left?'disabled':''}>${left?'Damar dinleniyor: '+left+' sn':'Kristal çıkar (+'+y+')'}</button><button class="sb" data-a="f">Işık Ocağı ve Efsun: silah ve zırhı güçlendir (+${st.ref.s} / +${st.ref.a})</button>`,a=>{if(a==='f'){openForge();return;}
       if(cdLeft(st.mineAt))return;st.mineAt=Date.now()+45000;st.cry+=y;sfx('chest');burst(new V(-11,3,6),'#9ff7ff',50,7);toast('+'+y+' Yıldız Kristali');ev('mine');updHud();save();openNpc('ocakci');});
   }else if(id==='bakici'){const left=cdLeft(st.feedAt);
     dlg(R.name,'Kuluçkahane Sv '+st.blv.hatch,`<p class="say">${line}</p><p class="say">${pets.length} türün burada yaşıyor.</p><button class="sb" data-a="f" ${left||wallet.oz<15?'disabled':''}>${left?'Türlerin tok: '+left+' sn':'Türlerini besle (15 Öz)'}</button><button class="sb" data-a="l">Gen Laboratuvarı\'na git</button><button class="sb" data-a="p">Binek aşamaları: ${MST[st.mst||0].n}${st.mtr?' (sınav sürüyor)':''}</button>`,a=>{
@@ -2116,7 +2141,7 @@ function rescue(e){e.lost=false;e.g.scale.setScalar(.95*CK);burst(e.g.position.c
 
 // light tree, pond, towers
 function restTree(){if(curQ().ev==='tree'){ev('tree');return;}const l=cdLeft(st.treeAt);if(l){toast('Işık Ağacı yeniden doluyor: '+l+' sn');return;}
-  st.treeAt=Date.now()+90000;hp=100;buffT=45;burst(new V(0,8,0),'#5ffff0',90,10);toast('Işık seni sardı: can doldu, 45 sn mızrak gücü +%20',3000);save();}
+  st.treeAt=Date.now()+90000;hp=maxHp();buffT=45;burst(new V(0,8,0),'#5ffff0',90,10);toast('Işık seni sardı: can doldu, 45 sn mızrak gücü +%20',3000);save();}
 function fish(){const l=cdLeft(st.fishAt);if(l){toast('Balıklar ürktü, biraz bekle: '+l+' sn');return;}
   st.fishAt=Date.now()+25000;const cr=Math.random()<.18,oz=5+Math.floor(Math.random()*16);wallet.oz+=oz;if(cr)st.cry++;
   burst(new V(POND.x,PONDY+.6,POND.z),'#7fd8ff',40,5);sfx('pickup');ev('fish');toast('Işıltı balığı! +'+oz+' Öz'+(cr?' · içinden kristal çıktı!':''));updHud();save();}
@@ -2131,7 +2156,7 @@ function pulse(){
   if(pulseCd>0)return;pulseCd=8;const R=mounted?9:7;let hits=0;
   for(const b of blights){if(b.dead)continue;const d=Math.hypot(b.p.x-pN.x,b.p.z-pN.z)-(b.boss?1.5:0);
     if(d<R){hurtBlight(b,Math.round(spearDmg()*1.5+(mounted?parsDmg()*.5:0)),false,warden.position,b.nest||b.stone?0:3.5);hits++;}}
-  shock.t=0;shock.p.copy(pN);shake=.5;hp=Math.min(100,hp+10);sfx('pulse');burst(warden.position.clone().add(new V(0,1,0)),'#ffcf7a',70,12);
+  shock.t=0;shock.p.copy(pN);shake=.5;hp=Math.min(maxHp(),hp+10);sfx('pulse');burst(warden.position.clone().add(new V(0,1,0)),'#ffcf7a',70,12);
   if(hits)ev('pulsehit',hits);else toast('Darbe boşa gitti, Çürüme\'ye yaklaş.');save();
 }
 $('pulse').addEventListener('click',pulse);
@@ -2369,7 +2394,7 @@ function frame(){
   let dt=rdt;if(hitStop>0){hitStop-=rdt;dt=rdt*.06;}
   hurtCool=Math.max(0,hurtCool-dt);
   let mp=0;
-  if(cur>=0){const m=MOVES[cur];moveT+=dt;mp=Math.min(1,moveT/m.dur);
+  if(cur>=0){const m=MOVES[cur];moveT+=dt*(1+efTot().hiz/100);mp=Math.min(1,moveT/m.dur);
     if(!moveHit&&mp>=(m.a+m.b)/2){moveHit=true;doHit();}
     if(moveT>=m.dur){last=cur;cur=-1;comboWin=.6;if(queued)startMove((last+1)%3);}}
   else if(comboWin>0){comboWin-=dt;if(comboWin<=0){comboCount=0;last=-1;$('cmb').style.opacity=0;}}
@@ -2395,7 +2420,7 @@ function frame(){
     else moveActor(pN,mv,speed*dt,mounted?1:.6);if(mounted)ev('ride',speed*dt);
     walkPh+=dt*speed*1.6*(bk?-1:1);
   }else walkPh*=0.9;
-  hp=Math.min(100,hp+dt*(Math.hypot(pN.x,pN.z)<WALL?14:4));
+  leechLeft=Math.min(BAL.efsun.leechPerSec,leechLeft+dt*BAL.efsun.leechPerSec);hp=Math.min(maxHp(),hp+dt*(Math.hypot(pN.x,pN.z)<WALL?14:4));
 
   // Panther (only when called)
   let parsMoving=0;
@@ -2546,11 +2571,11 @@ function frame(){
     if(b.emis===undefined)b.emis=b.core.material.emissive.getHex();b.core.material.emissive.setHex(b.flash>0?0xffffff:b.emis);
     b.hpS.scale.x=1.4*Math.max(0,b.hp/b.max);b.hpS.visible=b.hp<b.max||b.boss;
     if(d<reach&&b.cool<=0&&hurtCool<=0&&fly.alt<2.5){
-      b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=Math.round((b.boss?14:mounted?4:7)*(b.dmg||1)*(1-.04*st.ref.a));sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
-      if(hp<=0){hp=100;endFly();mounted=false;mntLbl();pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
+      b.cool=b.boss?1.8:1.4;hurtCool=.4;hp-=Math.round((b.boss?14:mounted?4:7)*(b.dmg||1)*(1-BAL.warden.armourPerPlus*st.ref.a));sfx('hurt');burst(wp.clone().add(new V(0,1.5,0)),'#ff3a6a',10,4);shake=Math.max(shake,b.boss?.5:.15);
+      if(hp<=0){hp=maxHp();endFly();mounted=false;mntLbl();pN.set(0,0,WALL-4);parsN.set(2,0,WALL-5);toast('Warden yoruldu, şehirde dinlenip yeniden kalktı.',2800);first=true;}
     }
   }
-  $('hpb').style.width=hp+'%';
+  $('hpb').style.width=100*hp/maxHp()+'%';
 
   // your species live at the Hatchery
   pets.forEach((pt,i)=>{
@@ -2595,7 +2620,7 @@ function onStart(){
   if(st.evt.ch<0)setTimeout(()=>toast('Bu ay: '+EVT.n+'! Ozan Mirel kuzey meydanında çadırını kurdu. Hikâyeyi ondan dinle.',3600),1800);
   updQuest();updHud();save();
 }
-if(/[?&]test\b/.test(location.search))window.OW={openBag,updWbar,autoRun:()=>autoRun,isMounted:()=>mounted,parsF:()=>parsF,fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
+if(/[?&]test\b/.test(location.search))window.OW={openEfsun,efTot,maxHp,leech,hp:v=>{if(v!=null)hp=v;return hp;},wallet,save,openBag,updWbar,autoRun:()=>autoRun,isMounted:()=>mounted,parsF:()=>parsF,fly,toggleFly,setWeapon,shoot,arrows,BOW,bowFall,openHero,setHero,G,mus:()=>MUS.theme,st,blights,summonEvBoss,summonHunt,openEvent,openNpc,kill:b=>hurtBlight(b,1e7,false,pN,0),mk:mkMonster,pN,camF,head,zoom:v=>zoomK=v,toggleMount,pitch:v=>pitchK=v,spawnStone,stone:()=>stone,openForge,openMount,applyMount,refLook,mount:()=>{if(!summoned)callPars();}};
 addEventListener('owguard-lock',()=>{save();$('dlg').style.display='none';});
 addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 requestAnimationFrame(frame);

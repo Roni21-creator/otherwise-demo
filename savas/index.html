@@ -57,6 +57,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .inv button{min-height:34px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(40,20,90,.6);color:#fff}.inv button.on{border-color:#3ff0d0;background:rgba(20,80,86,.8)}
 </style>
 <script src="../shared/guard.js"></script>
+<script src="../shared/balance.js"></script>
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/jsm/"}}</script>
 </head>
 <body>
@@ -86,6 +87,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <script type="module">
 import * as THREE from 'three';
 import {heroLoad,makeHero,softEnv,walkPose,spearArm} from '../shared/hero.js';
+const BAL=window.OWBal; // Efsun bonuses are left out here on purpose
 const $=id=>document.getElementById(id);
 const V=THREE.Vector3,UP=new V(0,1,0);
 const FINE=matchMedia('(pointer:fine)').matches;if(FINE)document.body.classList.add('fine');
@@ -179,7 +181,7 @@ function mkUnit(team,lead,name){
   const u={team,lead,name,g,body,legs,arm,head,hpS,p:T.base.clone().add(new V((Math.random()-.5)*6,0,(Math.random()-.5)*6)),f:new V(0,0,team?1:-1),hp:100,max:lead?170:110,cool:Math.random(),down:0,ph:Math.random()*6,swing:0,
     dmg:lead?16:10,spd:lead?6.2:5.6,tgt:null,think:0};
   u.hp=u.max;units.push(u);return u;}
-const me=mkUnit(0,true,'Sen');me.sp=me.arm.children.find(o=>o.isGroup);me.max=100+refA*12;me.hp=me.max;me.dmg=(10+slv*1.8)*(1+.06*refS)*.55;me.spd=8;me.hpS.visible=false;
+const me=mkUnit(0,true,'Sen');me.sp=me.arm.children.find(o=>o.isGroup);me.max=100+refA*12;me.hp=me.max;me.dmg=BAL.weaponBase(slv,refS)*.55;me.spd=8;me.hpS.visible=false;
 ['Elf Lirien','Elf Taren','Elf Mae'].forEach(n=>mkUnit(0,false,n));
 mkUnit(1,true,'Kara Yıldız Komutanı');['Gölge Okçu','Gölge Mızrakçı','Gölge Muhafız'].forEach(n=>mkUnit(1,false,n));
 units.filter(u=>u.team===1).forEach(u=>{u.dmg*=1+Math.min(.4,slv/160);u.max=Math.round(u.max*(1+Math.min(.5,slv/120)));u.hp=u.max;}); // the rival team scales with you
@@ -231,8 +233,8 @@ function updWbar(){document.querySelectorAll('#wbar .ws').forEach((b,i)=>{const 
 function openBag(){const W={mizrak:'Uzun erim, güçlü çarpma',kilic:'Hızlı ve yakın, 3. vuruş etrafı biçer',yay:'Uzaktan, 12 m\'ye kadar tam hasar'};
   $('bagl').innerHTML=WK.map(k=>`<div class="inv">${ICON[k]}<div><b>${WPN[k]} +${refS}</b><br><small>${W[k]}</small></div><div>${[0,1].map(i=>`<button class="${slots[i]===k?'on':''}" data-a="${i}:${k}">${i+1}. yuva</button>`).join(' ')}</div></div>`).join('')+'<p style="font-size:12px;opacity:.8">Ocaktaki +'+refS+' üç silaha da işler. Zırh +'+refA+'. Malzemeler ve kıyafet adadaki çantada.</p>';
   $('bagd').style.display='grid';}
-const BOW={speed:42,grav:12,max:40,cd:.6,mul:.7,full:12,half:30};
-function bowFall(d){if(d<=BOW.full)return 1;if(d<=BOW.half)return 1-.5*(d-BOW.full)/(BOW.half-BOW.full);return Math.max(.35,.5-.15*(d-BOW.half)/(BOW.max-BOW.half));}
+const BOW=BAL.bow;
+const bowFall=BAL.bowFall;
 function attack(){if(!playing||me.down||me.cool>0)return;
   if(wpn==='yay'){shoot();return;}
   const sw=wpn==='kilic';me.cool=sw?.25:.42;me.swing=1;swN=sw?(swN+1)%3:0;const all=sw&&swN===0,R=sw?(all?2.9:2.5):3.2,mul=sw?(all?1.5:1)*.65:1;

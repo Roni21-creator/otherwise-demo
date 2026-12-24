@@ -3,7 +3,7 @@ name: Build apps
 on:
   workflow_dispatch:
   push:
-    branches: [claude/project-thread-f0lb0w]
+    branches: [claude/project-thread-f0lb0w, claude/project-thread-osdt0a]
     paths: ['index.html','ada/**','lab/**','savas/**','shared/**','vendor/**','android/**','desktop/**','.github/workflows/apps.yml']
 permissions:
   contents: write
