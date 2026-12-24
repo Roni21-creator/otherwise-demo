@@ -37,3 +37,17 @@ test('totals: closed slots do not count and caps hold',()=>{
 test('broken saved bonuses are dropped',()=>{
   for(const e of [null,undefined,5,{},{k:'guc'},{k:'toString',q:0},{k:'guc',q:4},{k:'guc',q:-1},{k:'guc',q:1.5},{k:'guc',q:'1'}])assert.equal(B.efsunClean(e),null);
 });
+test('hard mode is tougher and only pays more of the same',()=>{
+  const n=B.diff('normal'),h=B.diff('zor');assert.ok(h.hp>n.hp&&h.dmg>n.dmg&&h.pay>n.pay);
+  assert.equal(B.diff('toString'),n);assert.equal(B.diff(undefined),n);
+  const r={oz:200,cry:1,alloy:3};assert.deepEqual(B.payout(r,'normal'),r);assert.deepEqual(B.payout(r,'zor'),{oz:300,cry:2,alloy:5});
+});
+test('one boss slam never kills a Warden with full health, even enraged on hard',()=>{
+  const s=B.boss.slam.dmg*B.boss.rageDmg;
+  assert.ok(B.hitDmg(s,'zor',0)<B.warden.hp);assert.ok(B.hitDmg(s,'zor',9)<B.hitDmg(s,'zor',0));assert.ok(B.hitDmg(.1,'normal',9)>=1);
+});
+test('there is time to walk out of the slam ring',()=>assert.ok(B.boss.slam.wind*5.6>=B.boss.slam.r));
+test('rage and militia losses have limits',()=>{
+  assert.equal(B.bossRage(41,100),false);assert.equal(B.bossRage(40,100),true);assert.equal(B.bossRage(0,100),false);
+  assert.equal(B.fallen(0),0);assert.equal(B.fallen(B.militia.perKill*2+1),2);assert.equal(B.fallen(1e9),B.militia.max);
+});

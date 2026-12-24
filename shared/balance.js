@@ -31,7 +31,13 @@
         can:{n:'Can çalma',v:[1,2,3,4],cap:8,u:'%'},
         hiz:{n:'Saldırı hızı',v:[3,5,7,10],cap:20,u:'%'},
         yasam:{n:'En yüksek can',v:[5,10,15,20],cap:60,u:''}},
-      leechPerSec:5} // life steal never heals more than this per second, however many enemies one swing hits
+      leechPerSec:5}, // life steal never heals more than this per second, however many enemies one swing hits
+    // difficulty: hard mode pays more of the same materials, never anything that only exists there
+    difficulty:{normal:{n:'Normal',hp:1,dmg:1,pay:1},zor:{n:'Zor',hp:1.5,dmg:1.6,pay:1.5}},
+    // bosses: enraged below `rageAt` health; the slam is announced by a red ring for `wind` seconds, leaving the ring avoids it
+    boss:{hp:1.2,dmg:1.3,rageAt:.4,rageSpd:1.3,rageDmg:1.25,slam:{every:8,rageEvery:5.5,wind:1.25,r:6.5,dmg:34}},
+    // invasions: Blight at the wall kill militia; `perKill` is enemy-seconds at the wall per fallen guard
+    militia:{perKill:120,max:6,mood:3}
   };
   var F=B.forge,E=B.efsun;
   B.weaponBase=function(lv,plus){return (B.warden.base+lv*B.warden.perLevel)*(1+B.warden.perPlus*plus);};
@@ -39,6 +45,12 @@
   B.forgeChance=function(plus,fails){return Math.min(100,F.chance[plus]+fails*F.pity);};
   B.forgeCost=function(plus){return {oz:F.oz+plus*F.ozPer,cry:F.cry[plus],alloy:F.alloy[plus]};};
   B.forgeRefund=function(c){return {alloy:Math.floor(c.alloy*F.refund),cry:Math.floor(c.cry*F.refund)};};
+  B.diff=function(k){return Object.prototype.hasOwnProperty.call(B.difficulty,k)?B.difficulty[k]:B.difficulty.normal;};
+  B.bossRage=function(hp,max){return hp>0&&hp/max<=B.boss.rageAt;};
+  // damage of one enemy hit or slam after armour, whole numbers
+  B.hitDmg=function(raw,diff,armPlus){return Math.max(1,Math.round(raw*B.diff(diff).dmg*(1-B.warden.armourPerPlus*armPlus)));};
+  B.fallen=function(siege){return Math.min(B.militia.max,Math.floor(siege/B.militia.perKill));};
+  B.payout=function(r,diff){var k=B.diff(diff).pay,o={};Object.keys(r).forEach(function(x){o[x]=Math.round(r[x]*k);});return o;};
   B.efsunOpen=function(plus){return E.slots.filter(function(s){return plus>=s;}).length;};
   B.efsunQuality=function(r){var x=r*100;for(var i=0;i<E.quality.length;i++){x-=E.quality[i].p;if(x<0)return i;}return E.quality.length-1;};
   // three different bonuses, each with its own quality; rnd is passed in so a server (or a test) can own the dice

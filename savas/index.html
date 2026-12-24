@@ -350,7 +350,6 @@ $('again').onclick=()=>location.reload();
 
 let last=performance.now(),camPos=new V(0,10,60);
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
-  if(window.OWGuard&&OWGuard.locked)return;
   if(playing){timeLeft-=dt;units.forEach(u=>stepUnit(u,dt,t));stepArrows(dt);stepBeacons(dt,t);pulseCd=Math.max(0,pulseCd-dt);
     if(score[0]>=300||score[1]>=300||timeLeft<=0)finish();}
   else units.forEach(u=>{u.g.position.copy(u.p);});

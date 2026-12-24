@@ -43,7 +43,7 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
 <body>
 <header class="hero"><div>
   <h1>OTHERWISE</h1>
-  <p class="sub">Lumora'yı Çürüme'den kurtar: elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme · v0.8</p>
+  <p class="sub">Lumora'yı Çürüme'den kurtar: elf şehrini koru, türünü tasarla, ordularla savaş. Tek kişilik deneme · v0.15</p>
 </div></header>
 <main>
   <a class="play" href="ada/">Adaya in ▸</a>
@@ -68,29 +68,29 @@ button{font:700 14px system-ui,sans-serif;color:var(--ink);background:transparen
     <li>Adanın vahşi tarafında şelaleleri, taş kemerleri ve eski Muhafız kalıntılarını keşfet. 6 <b>Muhafız Taşı</b>'nı oku, adanın eski hikâyesini öğren.</li>
     <li>Üstteki <b>İnşa</b> tuşuyla adanı kendin süsle: fener, çiçek, kristal, ağaç, çeşme, heykel, kemer… Yerleştir, döndür, istersen kaldır.</li>
     <li>Gökyüzüne bakmak için ekranı parmağınla aşağı çek: güneşi ve Lumora'yı parçalayan karadeliği görürsün.</li>
-    <li>Gökten <b>Lumora Taşları</b> düşer: haritadaki turkuaz elmasa koş, taşı kır, içinden çıkan Çürüme'yi arındır, büyük ödülü al.</li>
+    <li>Gökten <b>Lumora Taşları</b> düşer: haritadaki turkuaz elmasa koş, taşı kır, içinden çıkan Çürüme'yi öldür, büyük ödülü al.</li>
     <li>Ocakçı Thalor'un <b>Işık Ocağı</b>'nda Biyo-mızrağı ve zırhı +1'den +9'a güçlendir. Seviye arttıkça eşyan daha çok parlar. Tutmazsa eşyan kırılmaz.</li>
     <li>Bakıcı Lysa'dan <b>binek aşamaları</b>: Yıldız Pars sınavlarla Savaş Parsı, Yıldız Parsı (ışık kanatları) ve Göksel Pars (ışık tacı) olur.</li>
     <li>Başında <b>!</b> olan elflere yardım et, kayıp elfleri kurtar: şehrin mutluluğu artar.</li>
     <li>Kristal çıkar, Pazar'da takas yap, binaları yükselt. Meteor yağmurunu ve Çürüme Yuvası'nı kaçırma.</li>
-    <li>Tohum topla (Öz), yabani yaratıklardan gen örneği al, Çürüme'yi arındır.</li>
+    <li>Tohum topla (Öz), yabani yaratıklardan gen örneği al, Çürüme'yi öldür.</li>
+    <li><b>Devler</b> yerde kızıl bir halka açar: halka dolmadan çık, yoksa ağır vurur. Canı azalan dev öfkelenir. İstilayı ne kadar uzatırsan surda o kadar milis düşer.</li>
+    <li>Menü'den <b>Zor</b> modu aç: düşman daha güçlü, malzeme bir buçuk kat. <b>İstatistikler</b> bütün sayıları gösterir.</li>
     <li>Cam kubbeli <b>Gen Laboratuvarı</b>'na gir. Tasarladığın türler Kuluçkahane'nin önünde yaşar, arenada onlarla savaşırsın.</li>
     <li>Doğu kapının dışındaki <b>Savaş Kapısı</b>: arenada ordu savaşı ya da adaya Çürüme istilası.</li>
     <li>Üstteki <b>Kankayı çağır</b> tuşuyla Yıldız Pars'ı çağır, bin, işin bitince geri gönder.</li>
     <li>Öz ve gen örnekleriyle Yıldız Pars'ı ve efsane savaşçıları yükselt.</li>
   </ol>
-  <p class="note">Bu bir deneme sürümüdür. Hesap yok, reklam yok, satın alma yok, hiçbir veri toplanmaz ya da gönderilmez. İlerleme yalnızca bu cihazın tarayıcısında saklanır. Tarayıcı verisi silinirse ilerleme kaybolur: <b>Kayıt yedeği</b> ile kodunu ya da dosyanı sakla. Ebeveynler <b>Ebeveyn ayarı</b>'ndan günlük süre sınırı koyabilir. Oyun yatay ekranda oynanır, bilgisayarda klavye ve fareyle de oynanır. Eğim ile yönlendirme için adada <b>Eğim</b> düğmesine bas.</p>
-  <div class="tools"><button id="intro">Girişi izle</button><button id="bak">Kayıt yedeği</button><button id="par">Ebeveyn ayarı</button><button id="reset">İlerlemeyi sıfırla</button></div>
+  <p class="note">Bu bir deneme sürümüdür. Hesap yok, reklam yok, satın alma yok, hiçbir veri toplanmaz ya da gönderilmez. İlerleme yalnızca bu cihazın tarayıcısında saklanır. Tarayıcı verisi silinirse ilerleme kaybolur: <b>Kayıt yedeği</b> ile kodunu ya da dosyanı sakla. Oyun yatay ekranda oynanır, bilgisayarda klavye ve fareyle de oynanır. Eğim ile yönlendirme için adada <b>Eğim</b> düğmesine bas.</p>
+  <div class="tools"><button id="intro">Girişi izle</button><button id="bak">Kayıt yedeği</button><button id="reset">İlerlemeyi sıfırla</button></div>
 </main>
 <script src="shared/guard.js"></script>
 <script src="shared/intro.js"></script>
 <script>
 (function(){
-  OWGuard.counting=false; // the menu page does not count play time
   document.getElementById('intro').addEventListener('click',function(){OWIntro.play();});
   try{if(!localStorage.getItem('otherwise-intro')){localStorage.setItem('otherwise-intro','1');OWIntro.play();}}catch(e){}
   document.getElementById('bak').addEventListener('click',function(){OWGuard.openBackup();});
-  document.getElementById('par').addEventListener('click',function(){OWGuard.openSettings();});
   var g=function(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}};
   var w=g('otherwise-wallet')||{oz:1850,samples:16},i=g('otherwise-island')||{slv:32,plv:35,waves:0},bl=i.blv||{hall:12};
   document.getElementById('stats').innerHTML='<span>Öz <b>'+w.oz+'</b></span><span>Gen örneği <b>'+w.samples+'</b></span><span>Yıldız Pars <b>Sv '+i.plv+'</b></span><span>Biyo-mızrak <b>Sv '+i.slv+'</b></span><span>Kristal <b>'+(i.cry==null?6:i.cry)+'</b></span><span>Elf Salonu <b>Sv '+(bl.hall||12)+'</b></span><span>Hikâye <b>'+Math.min(17,(i.qi||0))+'/17</b></span><span>Başarım <b>'+((i.ach||[]).length)+'/19</b></span><span>Mutluluk <b>'+Math.round(i.happy==null?72:i.happy)+'</b></span><span>Püskürtülen istila <b>'+(i.waves||0)+'</b></span>';

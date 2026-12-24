@@ -9,6 +9,17 @@ Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldı
 - `.github/workflows/apps.yml` her değişiklikte ikisini de derler ve **taslak** (herkese açık olmayan) bir GitHub sürümüne ekler. Boyutlar: APK yaklaşık 1 MB, Windows .exe yaklaşık 3,8 MB.
 - Test sürümleri depodaki `android/app/debug.keystore` ile imzalanır (standart "android" şifresi, gizli değil). Google Play için ayrı bir yayın anahtarı gerekir.
 
+## v0.15: yetişkin oyunu (16+)
+Roni'nin 24 Aralık kararı (D30, D31): oyun yetişkinler için. Çocuklar için konmuş kurallar demodan çıktı.
+- **Ebeveyn ayarı kalktı** (süre sınırı, şifre, kilit ekranı). Yerine Menü'den kapatılabilen 40 dakikalık mola hatırlatması var.
+- **Ton:** hikâye, aylık etkinlikler, taş yazıları ve konuşmalar yeniden yazıldı. Çürüme artık arındırılmaz, öldürülür. Vahşet gösterilmez.
+- **Bedel:** istilada düşman surda ne kadar kalırsa o kadar milis düşer (en çok 6). Adları okunur, şehrin morali düşer.
+- **Canavarlar:** daha koyu, daha iri, dişli, boynuzlu ve pençeli.
+- **Devler:** yerde kızıl halka açıp vurur, halkadan çıkan kurtulur. Canı %40'ın altına inince öfkelenir.
+- **Zor mod** (Menü): düşman canı x1,5, hasarı x1,6, malzeme x1,5. Yalnızca orada bulunan bir ödül yok.
+- **İstatistikler** (Menü): bütün savaş sayıları ve savaş kaydı.
+- Sayılar `shared/balance.js` içinde, denetimi `tests/balance.test.cjs`.
+
 ## v0.14: Efsun ve denge dosyası
 
 - **Efsun:** Lumora Taşları'ndan çıkan Efsun Tozu ile silaha ve zırha ek güç eklenir. Yuvalar +3, +5, +7 ve +9'da açılır. Her denemede üç güç çıkar; oyuncu birini seçer ya da eskisini korur. Şanslar ekranda yazar, toplam güçlerin üst sınırı vardır, Savaş Alanı'nda sayılmaz.
@@ -20,7 +31,7 @@ Tarayıcıda oynanan küçük bir deneme: yüzen ada ve elf şehri (3D), Yıldı
 - **Eğitim:** ilk kez oynayana 6 kısa adım (yürü, kamera, kombo, Pars'ı çağır, bin, görevler). Geçilebilir, Menü'den yeniden oynanır. Eski kayıtlarda çıkmaz.
 - **Müzik:** tarayıcıda sentezlenen 3 tema: ada (sakin), istila (hızlı davul) ve ay canavarı / Haftanın Devi (ağır tomlar). Menü'de müzik ve efekt sesleri ayrı açılıp kapanır.
 - **Kayıt yedeği:** ana sayfada ve Menü'de ilerlemeyi kod ya da dosya olarak dışa aktar, başka tarayıcıda içe aktar. Tarayıcıdan kalıcı depolama izni istenir. Hiçbir şey sunucuya gitmez.
-- **Ebeveyn ayarı:** günlük süre sınırı (30 / 45 / 60 / 90 / 120 dk). Ada, Gen Laboratuvarı ve arena birlikte sayılır, 5 dakika kala uyarı, süre dolunca oyun kaydedip durur, ertesi gün açılır. Değiştirmek için çarpma sorusu ya da isteğe bağlı 4 haneli ebeveyn şifresi (GDD §3.6).
+- **Ebeveyn ayarı:** v0.15'te kaldırıldı.
 - **PC:** fareyle sürükle kamera, sol tık saldırı, tekerlekle yakınlaşma, C Pars, J/Tab görevler, K etkinlik, U yükselt, H yardım, Esc menü ya da pencereyi kapat. Masaüstünde tuş ipuçları düğmelerin altında görünür, Eğim düğmesi gizlenir.
 
 ## v0.5: haftalık ve aylık içerik, aylık etkinlikler, canavarlar, yeni dünya
